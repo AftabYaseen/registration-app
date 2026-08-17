@@ -1,0 +1,157 @@
+Event Management System (Next.js + Supabase)
+
+A modern event registration and management platform built with Next.js and Supabase.
+This application allows organizers to manage events, ticket types, registrations, and attendee check-ins efficiently.
+
+Features
+
+🎫 Multiple ticket types
+
+🔐 Secure authentication with Supabase
+
+💳 Payment processing
+
+📱 QR code check-in system
+
+📊 Real-time analytics
+
+👥 Role-based access control
+
+Tech Stack
+
+Framework: Next.js 14 (App Router)
+
+Database: Supabase (PostgreSQL)
+
+Authentication: Supabase Auth
+
+Styling: Tailwind CSS
+
+Language: JavaScript
+
+Color Scheme
+Purpose	Color	Hex
+Primary	Slate	#64748B
+Secondary	Sky Blue	#0EA5E9
+Accent	Amber	#F59E0B
+Getting Started
+Prerequisites
+
+Make sure you have:
+
+Node.js 18+
+
+A Supabase account
+
+Installation
+1. Clone the Repository
+git clone <your-repo-url>
+cd registration-app
+2. Install Dependencies
+npm install
+Supabase Setup
+
+Go to https://supabase.com
+
+Create a new project
+
+Open:
+
+Project Settings → API
+
+Copy the following credentials:
+
+Project URL
+
+Anon Public Key
+
+Configure Environment Variables
+
+Copy the example environment file:
+
+cp .env.local.example .env.local
+
+Edit .env.local:
+
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+Database Setup
+
+Open your Supabase Dashboard
+
+Navigate to SQL Editor
+
+Copy the contents of:
+
+supabase-schema.sql
+
+Run the SQL script.
+
+Run the Development Server
+npm run dev
+
+Open your browser:
+
+http://localhost:3000
+Deployment on Vercel
+Push to GitHub
+git init
+git add .
+git commit -m "Initial commit"
+git remote add origin <your-github-repo-url>
+git push -u origin main
+Deploy to Vercel
+
+Go to https://vercel.com
+
+Click Import Project
+
+Select your GitHub repository
+
+Add environment variables:
+
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+Click Deploy
+
+Configure Supabase Redirect URLs
+
+Go to:
+
+Supabase Dashboard → Authentication → URL Configuration
+
+Add:
+
+Site URL
+
+https://your-app.vercel.app
+
+Redirect URL
+
+https://your-app.vercel.app/auth/callback
+Development Roadmap
+
+ Phase 1: Authentication & Basic Setup
+
+ Phase 2: Event Creation & Management
+
+ Phase 3: Ticket Types & Registration
+
+ Phase 4: Payment Integration
+
+ Phase 5: QR Code Check-in
+
+ Phase 6: Speaker / Staff Portals
+
+ Phase 7: Analytics & Reporting
+
+License
+
+MIT License
+
+Support
+
+For support or inquiries:
+
+support@eventreg.com
