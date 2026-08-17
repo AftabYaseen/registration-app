@@ -1,0 +1,340 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { getCurrentUser } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/client'
+import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { QRCodeCanvas } from 'qrcode.react'
+
+export default function RegistrationConfirmationPage() {
+  const params = useParams()
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [registration, setRegistration] = useState(null)
+  const [event, setEvent] = useState(null)
+  const [ticketType, setTicketType] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    loadRegistration()
+  }, [params.id])
+
+  const loadRegistration = async () => {
+    try {
+      const user = await getCurrentUser()
+      if (!user) {
+        router.push('/login')
+        return
+      }
+
+      const supabase = createClient()
+
+      const { data: reg, error: regError } = await supabase
+        .from('registrations')
+        .select('*')
+        .eq('id', params.id)
+        .single()
+
+      if (regError) throw regError
+      if (!reg) {
+        setError('Registration not found.')
+        return
+      }
+
+      // Only allow the owner of the registration to see it.
+      if (reg.user_id !== user.id) {
+        setError('You do not have access to this registration.')
+        return
+      }
+
+      setRegistration(reg)
+
+      // Load the related event
+      if (reg.event_id) {
+        const { data: ev } = await supabase
+          .from('events')
+          .select('id, title, description, short_description, start_date, end_date, venue_name, venue_address, venue_city, venue_state, is_virtual, virtual_platform, virtual_link, contact_email')
+          .eq('id', reg.event_id)
+          .single()
+        setEvent(ev)
+      }
+
+      // Load the related ticket type (if the registration row has a direct
+      // ticket_type_id — older registrations may use a ticket_selections join
+      // table instead, which we'll surface separately if needed).
+      if (reg.ticket_type_id) {
+        const { data: tt } = await supabase
+          .from('ticket_types')
+          .select('id, name, description, price, includes_items')
+          .eq('id', reg.ticket_type_id)
+          .single()
+        setTicketType(tt)
+      }
+    } catch (err) {
+      console.error('Error loading confirmation:', err)
+      setError('Could not load this registration.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatDate = (dateString) => {
+    if (!dateString) return ''
+    return new Date(dateString).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const formatCurrency = (amount) => {
+    if (amount == null) return '$0.00'
+    // total_amount is stored in dollars (multiplied from ticket_type.price)
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(amount) || 0)
+  }
+
+  const statusBadge = (status) => {
+    const map = {
+      confirmed: { bg: 'bg-green-100', text: 'text-green-800', label: 'Confirmed' },
+      pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending Payment' },
+      cancelled: { bg: 'bg-red-100', text: 'text-red-800', label: 'Cancelled' },
+      checked_in: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Checked In' }
+    }
+    const s = map[status] || map.pending
+    return (
+      <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${s.bg} ${s.text}`}>
+        {s.label}
+      </span>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-yellow-50">
+        <LoadingSpinner size="lg" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-yellow-50">
+        <div className="card p-8 text-center max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h1 className="text-xl font-semibold text-gray-900 mb-2">Something went wrong</h1>
+          <p className="text-gray-600 mb-6">{error}</p>
+          <Link href="/registrations" className="btn-primary">View My Registrations</Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-yellow-50 py-8 print:bg-white print:py-0">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 print-ticket">
+        {/* Success Banner */}
+        <div className="card p-8 mb-6 text-center">
+          <div className="w-20 h-20 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center">
+            <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            {registration.status === 'pending' ? 'Registration Submitted' : 'You’re Registered!'}
+          </h1>
+          <p className="text-gray-600 mb-4">
+            {registration.status === 'pending'
+              ? 'Your registration is reserved. Complete payment to confirm your spot.'
+              : 'A confirmation has been saved to your account.'}
+          </p>
+          <div className="flex justify-center">{statusBadge(registration.status)}</div>
+        </div>
+
+        {/* Confirmation Code + QR */}
+        <div className="card p-6 mb-6">
+          <div className="text-center">
+            <p className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">
+              Confirmation Code
+            </p>
+            <p className="text-3xl font-mono font-bold text-gray-900 tracking-wider mb-4">
+              {registration.confirmation_code || registration.id}
+            </p>
+
+            <div className="inline-block bg-white p-4 rounded-lg border border-gray-200">
+              <QRCodeCanvas
+                value={registration.confirmation_code || registration.id}
+                size={192}
+                level="M"
+                includeMargin={false}
+              />
+            </div>
+
+            <p className="text-sm text-gray-500 mt-3">
+              Show this code or QR at the event for check-in.
+            </p>
+
+            {registration.checked_in_at && (
+              <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                Checked in {new Date(registration.checked_in_at).toLocaleString()}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Event Details */}
+        {event && (
+          <div className="card p-6 mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Event Details</h2>
+            <div className="space-y-3">
+              <div>
+                <p className="text-sm text-gray-500">Event</p>
+                <p className="font-medium text-gray-900">{event.title}</p>
+                {event.short_description && (
+                  <p className="text-sm text-gray-600">{event.short_description}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-500">Starts</p>
+                  <p className="text-gray-900">{formatDate(event.start_date)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Ends</p>
+                  <p className="text-gray-900">{formatDate(event.end_date)}</p>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Location</p>
+                {event.is_virtual ? (
+                  <div>
+                    <p className="text-gray-900">Online{event.virtual_platform ? ` — ${event.virtual_platform}` : ''}</p>
+                    {event.virtual_link && registration.status !== 'pending' && (
+                      <a
+                        href={event.virtual_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-primary hover:text-primary-600 break-all"
+                      >
+                        {event.virtual_link}
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-gray-900">
+                    {event.venue_name && <p>{event.venue_name}</p>}
+                    {event.venue_address && <p className="text-sm text-gray-600">{event.venue_address}</p>}
+                    {(event.venue_city || event.venue_state) && (
+                      <p className="text-sm text-gray-600">
+                        {event.venue_city}{event.venue_city && event.venue_state && ', '}{event.venue_state}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Ticket Details */}
+        <div className="card p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Ticket</h2>
+          <div className="flex justify-between items-start mb-3">
+            <div>
+              <p className="font-medium text-gray-900">
+                {ticketType?.name || 'General Admission'}
+              </p>
+              {ticketType?.description && (
+                <p className="text-sm text-gray-600">{ticketType.description}</p>
+              )}
+              <p className="text-sm text-gray-500 mt-1">
+                Quantity: {registration.quantity || 1}
+              </p>
+            </div>
+            <p className="text-lg font-semibold text-gray-900">
+              {formatCurrency(registration.total_amount)}
+            </p>
+          </div>
+
+          {ticketType?.includes_items && ticketType.includes_items.length > 0 && (
+            <div className="pt-3 border-t border-gray-200">
+              <p className="text-xs text-gray-500 mb-1">Includes:</p>
+              <ul className="text-sm text-gray-700">
+                {ticketType.includes_items.map((item, i) => (
+                  <li key={i}>• {item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Pending payment notice — placeholder until Stripe is wired up */}
+        {registration.status === 'pending' && Number(registration.total_amount) > 0 && (
+          <div className="card p-6 mb-6 border-l-4 border-amber-400 bg-amber-50">
+            <h3 className="font-semibold text-gray-900 mb-1">Payment required</h3>
+            <p className="text-sm text-gray-700">
+              Your spot is reserved but not yet paid for. Payment integration is coming soon — the organizer will contact you with payment instructions.
+            </p>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 justify-center print:hidden">
+          <button
+            onClick={() => window.print()}
+            className="btn-outline text-center flex items-center justify-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print / Save PDF
+          </button>
+          <Link href="/registrations" className="btn-outline text-center">
+            View All My Registrations
+          </Link>
+          {event && (
+            <Link href={`/events/${event.id}`} className="btn-outline text-center">
+              View Event
+            </Link>
+          )}
+          <Link href="/events" className="btn-primary text-center print:hidden">
+            Browse More Events
+          </Link>
+        </div>
+
+        <style>{`
+          @media print {
+            body * { visibility: hidden; }
+            .print-ticket, .print-ticket * { visibility: visible; }
+            .print-ticket { position: fixed; top: 0; left: 0; width: 100%; padding: 24px; }
+          }
+        `}</style>
+
+        {event?.contact_email && (
+          <p className="text-center text-sm text-gray-500 mt-6">
+            Questions? Contact{' '}
+            <a href={`mailto:${event.contact_email}`} className="text-primary hover:text-primary-600">
+              {event.contact_email}
+            </a>
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,513 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { useSiteLogo } from '@/lib/hooks/useLogo'
+import Link from 'next/link'
+import { PACKAGES } from '@/lib/stripe/packages'
+
+// Public signup page. Two self-registration roles:
+//   - Attendee  -- registers for events, manages tickets
+//   - Organizer / Business (role: organizer) -- creates & manages events
+//
+// Other roles (speaker, staff, volunteer, guest) exist in the system
+// but are assigned internally by organizers, not self-selected here.
+
+const BUSINESS_TYPES = [
+  'Event Management Company',
+  'Conference Organizer',
+  'Corporate Events',
+  'Wedding Planner',
+  'Concert & Festival',
+  'Non-Profit Organization',
+  'Education & Training',
+  'Sports & Recreation',
+  'Other'
+]
+
+export default function RegisterPage() {
+  const router = useRouter()
+  const { logo: siteLogo } = useSiteLogo()
+  const [step, setStep] = useState(0) // 0 = role picker, 1 = package select (organizer), 2 = account details
+  const [role, setRole] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [selectedPackage, setSelectedPackage] = useState(null)
+
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    // Management-only
+    companyName: '',
+    businessType: ''
+  })
+
+  const handleField = (e) => {
+    const { name, value } = e.target
+    setForm((prev) => ({ ...prev, [name]: value }))
+    setError('')
+  }
+
+  const pickRole = (r) => {
+    setRole(r)
+    setError('')
+    if (r === 'attendee') {
+      setStep(2) // skip package selection
+    } else {
+      setStep(1) // show package selection for organizer
+    }
+  }
+
+  const validate = () => {
+    if (!form.firstName.trim() || !form.lastName.trim()) {
+      setError('First and last name are required')
+      return false
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      setError('Please enter a valid email address')
+      return false
+    }
+    if (form.password.length < 6) {
+      setError('Password must be at least 6 characters')
+      return false
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Passwords do not match')
+      return false
+    }
+    if (role === 'organizer') {
+      if (!form.companyName.trim()) {
+        setError('Company name is required for organizer accounts')
+        return false
+      }
+      if (!form.businessType) {
+        setError('Please select your business type')
+        return false
+      }
+    }
+    return true
+  }
+
+  const buildRedirectUrl = () => {
+    const base =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (typeof window !== 'undefined' ? window.location.origin : '')
+    return base ? `${base.replace(/\/$/, '')}/auth/callback` : undefined
+  }
+
+  const handleSubmit = async () => {
+    if (!validate()) return
+    setLoading(true)
+    const supabase = createClient()
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: form.email,
+        password: form.password,
+        options: {
+          emailRedirectTo: buildRedirectUrl(),
+          data: {
+            full_name: `${form.firstName.trim()} ${form.lastName.trim()}`,
+            role,
+            first_name: form.firstName.trim(),
+            last_name: form.lastName.trim(),
+            company_name: form.companyName.trim() || null,
+            business_type: form.businessType || null,
+            is_organization_owner: role === 'organizer'
+          }
+        }
+      })
+
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('registration_role', role)
+      }
+
+      if (authError) throw authError
+      if (!authData.user) throw new Error('Failed to create account')
+
+      const identities = authData.user.identities || []
+      if (identities.length === 0) {
+        setError('An account with this email already exists. Please sign in instead.')
+        setLoading(false)
+        return
+      }
+
+      const finalizeRes = await fetch('/api/auth/finalize-signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: authData.user.id,
+          profile: {
+            first_name: form.firstName.trim(),
+            last_name: form.lastName.trim(),
+            company: form.companyName.trim() || null,
+            role,
+            is_organization_owner: role === 'organizer'
+          },
+          organization: role === 'organizer' ? {
+            companyName: form.companyName.trim(),
+            businessType: form.businessType,
+            logoUrl: null
+          } : null
+        })
+      })
+
+      if (!finalizeRes.ok) {
+        const body = await finalizeRes.json().catch(() => ({}))
+        throw new Error(body.error || 'Could not complete signup')
+      }
+
+      // For organizer, redirect to Stripe checkout
+      if (role === 'organizer' && selectedPackage) {
+        const finalizeData = await finalizeRes.json()
+        const orgId = finalizeData.organization?.id
+
+        if (orgId) {
+          const checkoutRes = await fetch('/api/stripe/create-checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              packageId: selectedPackage,
+              organizationId: orgId,
+              userId: authData.user.id,
+              email: form.email,
+            }),
+          })
+
+          if (checkoutRes.ok) {
+            const { url } = await checkoutRes.json()
+            if (url) {
+              window.location.href = url
+              return
+            }
+          }
+        }
+        // Fallback if Stripe checkout fails
+        router.push(`/verify-email?email=${encodeURIComponent(form.email)}`)
+      } else {
+        // Attendee — just verify email
+        if (authData.session) {
+          router.push('/dashboard')
+        } else {
+          router.push(`/verify-email?email=${encodeURIComponent(form.email)}`)
+        }
+      }
+    } catch (err) {
+      console.error('Signup error:', err)
+      setError(err.message || 'Could not create your account. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const roleLabel = role === 'attendee' ? 'Attendee' : role === 'organizer' ? 'Organizer' : ''
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-primary/5 flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl">
+
+        {/* Header */}
+        <div className="text-center mb-8">
+          <Link href="/" className="inline-flex flex-col items-center group">
+            {siteLogo ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={siteLogo} alt="Logo" className="w-14 h-14 rounded-2xl object-cover mb-2 shadow-md group-hover:shadow-lg transition-shadow" />
+            ) : (
+              <div className="w-14 h-14 bg-gradient-to-br from-primary to-primary/80 rounded-2xl flex items-center justify-center text-white text-xl mb-2 shadow-md group-hover:shadow-lg transition-shadow">
+                <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" /></svg>
+              </div>
+            )}
+            <span className="text-xl font-bold text-gray-900">At The Roc</span>
+          </Link>
+        </div>
+
+        {/* Step 0 -- Role picker */}
+        {step === 0 && (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Get started</h1>
+              <p className="mt-2 text-gray-500">Choose how you want to use At The Roc</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+              {/* Attendee card */}
+              <button
+                type="button"
+                onClick={() => pickRole('attendee')}
+                className="group relative bg-white rounded-2xl border-2 border-gray-200 hover:border-primary p-6 text-left transition-all duration-200 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5"
+              >
+                {/* Free badge */}
+                <div className="absolute -top-3 left-5">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 border border-green-200 shadow-sm">
+                    FREE
+                  </span>
+                </div>
+
+                {/* Icon */}
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-4 shadow-lg shadow-blue-500/25 group-hover:shadow-blue-500/40 transition-shadow">
+                  <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                  </svg>
+                </div>
+
+                <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">Attendee</h3>
+                <p className="text-sm text-gray-500 mb-4">Discover events, grab tickets, and manage your registrations.</p>
+
+                {/* Features */}
+                <ul className="space-y-2">
+                  {['Browse & discover events', 'Register with tickets', 'Track your registrations', 'Get event updates'].map((f) => (
+                    <li key={f} className="flex items-center gap-2 text-sm text-gray-600">
+                      <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CTA */}
+                <div className="mt-5 w-full py-2.5 rounded-xl bg-gray-100 text-center text-sm font-semibold text-gray-700 group-hover:bg-primary group-hover:text-white transition-colors">
+                  Sign up free
+                </div>
+              </button>
+
+              {/* Organizer card */}
+              <button
+                type="button"
+                onClick={() => pickRole('organizer')}
+                className="group relative bg-white rounded-2xl border-2 border-gray-200 hover:border-primary p-6 text-left transition-all duration-200 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5"
+              >
+                {/* Paid badge */}
+                <div className="absolute -top-3 left-5">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200 shadow-sm">
+                    14-DAY FREE TRIAL
+                  </span>
+                </div>
+
+                {/* Icon */}
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center mb-4 shadow-lg shadow-primary/25 group-hover:shadow-primary/40 transition-shadow">
+                  <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                </div>
+
+                <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">Organizer / Business</h3>
+                <p className="text-sm text-gray-500 mb-4">Create events, sell tickets, and manage your organization.</p>
+
+                {/* Features */}
+                <ul className="space-y-2">
+                  {['Create & publish events', 'Sell tickets & track revenue', 'Manage attendees & check-in', 'Discount codes & analytics'].map((f) => (
+                    <li key={f} className="flex items-center gap-2 text-sm text-gray-600">
+                      <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CTA */}
+                <div className="mt-5 w-full py-2.5 rounded-xl bg-gray-100 text-center text-sm font-semibold text-gray-700 group-hover:bg-primary group-hover:text-white transition-colors">
+                  Start free trial
+                </div>
+              </button>
+            </div>
+
+            {/* Footer */}
+            <p className="text-center text-sm text-gray-500">
+              Already have an account?{' '}
+              <Link href="/login" className="text-primary font-semibold hover:underline">Sign in</Link>
+            </p>
+          </div>
+        )}
+
+        {/* Step 1 -- Package selection (organizer only) */}
+        {step === 1 && (
+          <div className="space-y-6">
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => { setStep(0); setRole(null); setSelectedPackage(null); setError('') }}
+                className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-primary transition-colors mb-3"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                Back
+              </button>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Choose your plan</h1>
+              <p className="mt-2 text-gray-500">All plans include a 14-day free trial. Cancel anytime.</p>
+            </div>
+
+            <div className="space-y-3">
+              {PACKAGES.map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => { setSelectedPackage(pkg.id); setStep(2) }}
+                  className={`group w-full text-left rounded-xl border-2 p-5 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 ${
+                    pkg.highlight
+                      ? 'border-primary bg-primary/5 hover:border-primary hover:bg-primary/10'
+                      : 'border-gray-200 bg-white hover:border-primary'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <h3 className="text-lg font-bold text-gray-900">{pkg.name}</h3>
+                      {pkg.highlight && (
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary text-white">
+                          Most popular
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <span className="text-2xl font-bold text-gray-900">{pkg.priceDisplay}</span>
+                      <span className="text-sm text-gray-500">/mo</span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-500 mb-3">{pkg.users} internal users</p>
+                  <div className="flex flex-wrap gap-2">
+                    {pkg.features.slice(0, 4).map((f) => (
+                      <span key={f} className="inline-flex items-center gap-1 text-xs text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full">
+                        <svg className="w-3 h-3 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                  {/* Arrow indicator */}
+                  <div className="mt-3 text-sm font-semibold text-primary opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                    Select this plan
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <p className="text-center text-sm text-gray-500">
+              Already have an account?{' '}
+              <Link href="/login" className="text-primary font-semibold hover:underline">Sign in</Link>
+            </p>
+          </div>
+        )}
+
+        {/* Step 2 -- Account form */}
+        {step === 2 && (
+          <div className="space-y-5">
+            {/* Back link + title */}
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  if (role === 'organizer') {
+                    setStep(1); setError('')
+                  } else {
+                    setStep(0); setRole(null); setError('')
+                  }
+                }}
+                className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-primary transition-colors mb-3"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                Change selection
+              </button>
+              <h1 className="text-2xl font-extrabold text-gray-900">
+                Create your {roleLabel} account
+              </h1>
+              <p className="mt-1 text-sm text-gray-500">
+                {role === 'attendee'
+                  ? 'Fill in your details to start discovering events'
+                  : 'Set up your organizer profile to start creating events'}
+              </p>
+            </div>
+
+            {/* Form card */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8">
+              {error && (
+                <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2">
+                  <svg className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <form onSubmit={(e) => { e.preventDefault(); handleSubmit() }} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="First name" required>
+                    <input name="firstName" value={form.firstName} onChange={handleField} required className="input" placeholder="John" />
+                  </Field>
+                  <Field label="Last name" required>
+                    <input name="lastName" value={form.lastName} onChange={handleField} required className="input" placeholder="Doe" />
+                  </Field>
+                </div>
+
+                <Field label="Email address" required>
+                  <input type="email" name="email" value={form.email} onChange={handleField} required className="input" placeholder="you@example.com" />
+                </Field>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="Password" required hint="At least 6 characters">
+                    <input type="password" name="password" value={form.password} onChange={handleField} required minLength={6} className="input" />
+                  </Field>
+                  <Field label="Confirm password" required>
+                    <input type="password" name="confirmPassword" value={form.confirmPassword} onChange={handleField} required className="input" />
+                  </Field>
+                </div>
+
+                {/* Organizer fields */}
+                {role === 'organizer' && (
+                  <div className="pt-4 border-t border-gray-100 space-y-4">
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Organization details</p>
+                    <Field label="Company / Organization name" required>
+                      <input name="companyName" value={form.companyName} onChange={handleField} required className="input" placeholder="Acme Events Inc." />
+                    </Field>
+                    <Field label="Business type" required>
+                      <select name="businessType" value={form.businessType} onChange={handleField} required className="input">
+                        <option value="">Select your business type...</option>
+                        {BUSINESS_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </Field>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 rounded-xl font-bold text-sm bg-primary text-white hover:bg-primary/90 shadow-lg shadow-primary/25 hover:shadow-primary/40 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none"
+                >
+                  {loading ? (
+                    <span className="inline-flex items-center gap-2">
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                      Creating account...
+                    </span>
+                  ) : (
+                    role === 'organizer' ? 'Start free trial' : 'Create free account'
+                  )}
+                </button>
+
+                <p className="text-xs text-gray-400 text-center">
+                  By signing up you agree to our{' '}
+                  <Link href="/terms" className="underline hover:text-gray-600">terms</Link> and{' '}
+                  <Link href="/privacy" className="underline hover:text-gray-600">privacy policy</Link>.
+                </p>
+              </form>
+            </div>
+
+            <p className="text-center text-sm text-gray-500">
+              Already have an account?{' '}
+              <Link href="/login" className="text-primary font-semibold hover:underline">Sign in</Link>
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, required = false, hint, children }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+        {label}{required && <span className="text-red-400"> *</span>}
+      </label>
+      {children}
+      {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
+    </div>
+  )
+}

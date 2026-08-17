@@ -1,0 +1,220 @@
+import { createClient } from '@supabase/supabase-js'
+import { createClient as createServerClient } from '@/lib/supabase/server'
+
+function createAdminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    }
+  )
+}
+
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params
+    const adminClient = createAdminClient()
+
+    // Fetch the event by itself first — this is the only query that must
+    // succeed for the page to render. The previous version wrapped this
+    // in a complex join with optional relations; any one of them failing
+    // would mask the row and surface as "Event not found".
+    const { data: event, error: eventError } = await adminClient
+      .from('events')
+      .select('*')
+      .eq('id', id)
+      .single()
+
+    if (eventError) {
+      if (eventError.code === 'PGRST116') {
+        return Response.json({ error: 'Event not found' }, { status: 404 })
+      }
+      console.error('Event load error:', eventError)
+      return Response.json({ error: eventError.message }, { status: 500 })
+    }
+
+    // Fetch related rows independently so one failure doesn't tank the
+    // whole response. Each block uses an explicit FK reference to keep
+    // PostgREST from getting confused by multi-path joins.
+    const [organizerRes, ticketTypesRes, registrationsRes] = await Promise.all([
+      event.created_by
+        ? adminClient
+            .from('user_profiles')
+            .select('id, first_name, last_name, email')
+            .eq('id', event.created_by)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      adminClient
+        .from('ticket_types')
+        .select('*')
+        .eq('event_id', id),
+      adminClient
+        .from('registrations')
+        .select('*')
+        .eq('event_id', id)
+    ])
+
+    return Response.json({
+      event: {
+        ...event,
+        organizer: organizerRes.data || null,
+        ticket_types: ticketTypesRes.data || [],
+        registrations: registrationsRes.data || []
+      }
+    })
+  } catch (err) {
+    console.error('Event API error:', err)
+    return Response.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function PATCH(request, { params }) {
+  try {
+    const { id } = await params
+    const body = await request.json()
+
+    // Get authenticated user
+    const serverClient = await createServerClient()
+    const { data: { user }, error: userError } = await serverClient.auth.getUser()
+    
+    if (userError || !user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const adminClient = createAdminClient()
+
+    // Get event and user profile
+    const [eventResult, profileResult] = await Promise.all([
+      adminClient
+        .from('events')
+        .select('created_by')
+        .eq('id', id)
+        .single(),
+      adminClient
+        .from('user_profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+    ])
+
+    const event = eventResult.data
+    const profile = profileResult.data
+
+    // Check authorization - organizer can only edit own events, admin can edit all
+    if (!['admin', 'super_admin'].includes(profile.role) && event.created_by !== user.id) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Translate legacy field names from older clients to actual columns,
+    // and drop any keys that aren't real columns on public.events.
+    const allowed = new Set([
+      'title', 'description', 'short_description', 'slug',
+      'start_date', 'end_date', 'timezone',
+      'venue_name', 'venue_address', 'venue_city', 'venue_state',
+      'venue_country', 'venue_postal_code',
+      'is_virtual', 'virtual_platform', 'virtual_link',
+      'max_attendees', 'registration_start_date', 'registration_end_date',
+      'status', 'featured_image_url', 'banner_image_url',
+      'website_url', 'contact_email', 'tags',
+      'approval_status', 'approval_notes',
+      'tax_enabled', 'tax_rate', 'tax_label'
+    ])
+    const aliases = {
+      name: 'title',
+      venue: 'venue_name',
+      address: 'venue_address',
+      city: 'venue_city',
+      country: 'venue_country',
+      capacity: 'max_attendees',
+      banner_url: 'featured_image_url',
+      virtual_url: 'virtual_link'
+    }
+    const update = {}
+    for (const [k, v] of Object.entries(body)) {
+      const col = aliases[k] || k
+      if (allowed.has(col)) update[col] = v === '' ? null : v
+    }
+    update.updated_at = new Date().toISOString()
+
+    const { data: updatedEvent, error: updateError } = await adminClient
+      .from('events')
+      .update(update)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (updateError) {
+      console.error('Error updating event:', updateError)
+      return Response.json({ error: updateError.message }, { status: 500 })
+    }
+
+    return Response.json({ event: updatedEvent })
+  } catch (err) {
+    console.error('Update event error:', err)
+    return Response.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    const { id } = await params
+
+    // Get authenticated user
+    const serverClient = await createServerClient()
+    const { data: { user }, error: userError } = await serverClient.auth.getUser()
+    
+    if (userError || !user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const adminClient = createAdminClient()
+
+    // Get event and user profile
+    const [eventResult, profileResult] = await Promise.all([
+      adminClient
+        .from('events')
+        .select('created_by, status')
+        .eq('id', id)
+        .single(),
+      adminClient
+        .from('user_profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+    ])
+
+    const event = eventResult.data
+    const profile = profileResult.data
+
+    // Check authorization
+    if (!['admin', 'super_admin'].includes(profile.role) && event.created_by !== user.id) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Organizers can only delete draft events
+    if (!['admin', 'super_admin'].includes(profile.role) && event.status !== 'draft') {
+      return Response.json({ 
+        error: 'Can only delete draft events. Please contact admin for published events.' 
+      }, { status: 400 })
+    }
+
+    const { error: deleteError } = await adminClient
+      .from('events')
+      .delete()
+      .eq('id', id)
+
+    if (deleteError) {
+      console.error('Error deleting event:', deleteError)
+      return Response.json({ error: deleteError.message }, { status: 500 })
+    }
+
+    return Response.json({ success: true })
+  } catch (err) {
+    console.error('Delete event error:', err)
+    return Response.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

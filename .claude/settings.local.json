@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh --version)",
+      "Bash(gh auth *)",
+      "PowerShell(git init)",
+      "PowerShell(git remote add origin https://github.com/AftabYaseen/registration-app.git)",
+      "PowerShell(git fetch origin 2>&1)"
+    ]
+  }
+}

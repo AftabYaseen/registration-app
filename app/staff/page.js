@@ -1,0 +1,176 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { getCurrentUser, getUserProfile } from '@/lib/auth'
+import LoadingSpinner from '@/components/ui/LoadingSpinner'
+
+export default function StaffPortalPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [assignments, setAssignments] = useState([])
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const user = await getCurrentUser()
+        if (!user) {
+          router.push('/login?redirectTo=/staff')
+          return
+        }
+        const profile = await getUserProfile(user.id)
+        if (!profile || !['staff', 'admin', 'super_admin'].includes(profile.role)) {
+          router.push('/unauthorized')
+          return
+        }
+        const res = await fetch('/api/staff/me', { credentials: 'include' })
+        const body = await res.json()
+        if (!res.ok) {
+          setError(body.error || 'Could not load assignments')
+        } else {
+          setAssignments(body.assignments || [])
+        }
+      } catch (err) {
+        console.error(err)
+        setError('Could not load staff data.')
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [router])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-yellow-50">
+        <LoadingSpinner size="lg" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-yellow-50 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Staff Portal</h1>
+            <p className="text-gray-600 text-sm">Your event assignments and check-in shortcuts.</p>
+          </div>
+          <Link href="/dashboard" className="text-sm text-primary hover:text-primary-600">
+            ← Dashboard
+          </Link>
+        </div>
+
+        {error && (
+          <div className="card p-4 mb-6 border-l-4 border-red-400 bg-red-50">
+            <p className="text-sm text-red-800">{error}</p>
+          </div>
+        )}
+
+        {assignments.length === 0 ? (
+          <div className="card p-12 text-center">
+            <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+              <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No assignments yet</h3>
+            <p className="text-gray-600">
+              You&apos;ll see your shifts here when an organizer schedules you for an event.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {assignments.map((a) => (
+              <div key={a.id} className="card p-6">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
+                  <div>
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      {a.event?.title || 'Untitled Event'}
+                    </h2>
+                    {a.event?.start_date && (
+                      <p className="text-sm text-gray-600">
+                        {new Date(a.event.start_date).toLocaleDateString('en-US', {
+                          weekday: 'short',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                        {a.event.venue_city && ` · ${a.event.venue_city}`}
+                        {a.event.is_virtual && ' · Virtual'}
+                      </p>
+                    )}
+                  </div>
+                  <span className={`mt-2 md:mt-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    a.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                    a.status === 'declined' ? 'bg-red-100 text-red-800' :
+                    'bg-yellow-100 text-yellow-800'
+                  }`}>
+                    {a.status || 'assigned'}
+                  </span>
+                </div>
+
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-4">
+                  <Field label="Role" value={a.role} />
+                  <Field label="Department" value={a.department} />
+                  <Field
+                    label="Shift starts"
+                    value={a.shift_start ? new Date(a.shift_start).toLocaleString() : null}
+                  />
+                  <Field
+                    label="Shift ends"
+                    value={a.shift_end ? new Date(a.shift_end).toLocaleString() : null}
+                  />
+                  <Field label="Location" value={a.location} />
+                  <Field label="Contact" value={a.contact_number} />
+                </dl>
+
+                {Array.isArray(a.responsibilities) && a.responsibilities.length > 0 && (
+                  <div className="mb-4">
+                    <p className="text-sm font-medium text-gray-700 mb-2">Responsibilities</p>
+                    <ul className="text-sm text-gray-700 list-disc list-inside space-y-1">
+                      {a.responsibilities.map((r, i) => <li key={i}>{r}</li>)}
+                    </ul>
+                  </div>
+                )}
+
+                {a.notes && (
+                  <div className="mb-4">
+                    <p className="text-sm font-medium text-gray-700 mb-1">Notes</p>
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap">{a.notes}</p>
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-gray-200 flex flex-wrap gap-3">
+                  <Link href="/checkin" className="btn-primary text-sm">
+                    Go to Check-in
+                  </Link>
+                  {a.event?.id && (
+                    <Link
+                      href={`/events/${a.event.id}`}
+                      className="btn-outline text-sm"
+                    >
+                      View event
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, value }) {
+  return (
+    <div>
+      <dt className="text-gray-500">{label}</dt>
+      <dd className={value ? 'text-gray-900' : 'text-gray-400 italic'}>
+        {value || 'Not set'}
+      </dd>
+    </div>
+  )
+}
