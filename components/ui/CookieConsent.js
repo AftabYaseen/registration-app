@@ -1,19 +1,19 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 
 const STORAGE_KEY = 'cookie_consent'
 
 export default function CookieConsent() {
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return false
     try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (!stored) setVisible(true)
-    } catch {}
-  }, [])
+      return !localStorage.getItem(STORAGE_KEY)
+    } catch {
+      return false
+    }
+  })
 
   const accept = (all) => {
     try {
