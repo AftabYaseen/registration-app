@@ -71,6 +71,7 @@ export async function POST(request) {
     }
 
     // Build Stripe Checkout line items
+    // IMPORTANT: use total_amount (already discount-adjusted) not ticket_type.price
     const event = registrations[0].event
     const taxEnabled = event?.tax_enabled && (parseFloat(event?.tax_rate) || 0) > 0
     const taxRate = taxEnabled ? parseFloat(event.tax_rate) / 100 : 0
@@ -82,12 +83,14 @@ export async function POST(request) {
         product_data: {
           name: `${reg.ticket_type?.name || 'Ticket'} - ${reg.event?.title || 'Event'}`,
         },
-        unit_amount: Math.round((Number(reg.ticket_type?.price) || 0) * 100),
+        // Use total_amount (discount already applied) as a single quantity-1 line
+        // so the Stripe charge matches what the user was shown.
+        unit_amount: Math.round((Number(reg.total_amount) || 0) * 100),
       },
-      quantity: reg.quantity || 1,
+      quantity: 1,
     }))
 
-    // Calculate subtotal
+    // Subtotal is the sum of the discounted total_amounts
     const subtotalCents = registrations.reduce((sum, reg) => {
       return sum + Math.round((Number(reg.total_amount) || 0) * 100)
     }, 0)

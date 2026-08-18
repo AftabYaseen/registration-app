@@ -1,20 +1,36 @@
+import { createHmac, timingSafeEqual } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendConfirmationEmail } from '@/lib/email/send'
 
 // GET handler — called when user returns from Authorize.net Accept Hosted
-// after successful payment. Confirms registrations and redirects to confirmation page.
+// after successful payment. The return URL is HMAC-signed by the checkout route
+// so this cannot be called directly to forge a payment confirmation.
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const registrationIds = (searchParams.get('registration_ids') || '').split(',').filter(Boolean)
   const eventId = searchParams.get('event_id')
+  const sig = searchParams.get('sig') || ''
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
 
   if (!registrationIds.length) {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
     return Response.redirect(`${appUrl}/dashboard`)
   }
 
+  // Verify the HMAC signature embedded by the checkout route.
+  // Without a valid sig, anyone who knows a registration UUID could hit this URL
+  // and mark a registration as paid without actually paying.
+  const secret = process.env.AUTHORIZENET_WEBHOOK_SECRET || process.env.NEXTAUTH_SECRET || ''
+  const expected = createHmac('sha256', secret).update(registrationIds.join(',')).digest('hex')
+  const sigValid = sig.length === expected.length &&
+    timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
+
+  if (!sigValid) {
+    console.warn('[authorizenet] GET webhook called with invalid sig — possible fraud attempt')
+    return Response.redirect(`${appUrl}/e/${eventId || ''}?payment=error`)
+  }
+
   const admin = createAdminClient()
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin
 
   try {
     // Mark registrations as confirmed and paid

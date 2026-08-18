@@ -51,7 +51,7 @@ export async function GET() {
     if (eventIds.length > 0) {
       const regsRes = await adminClient
         .from('registrations')
-        .select('id, event_id, total_amount, status, checked_in_at')
+        .select('id, event_id, total_amount, status, payment_status, checked_in_at')
         .in('event_id', eventIds)
 
       if (regsRes.error) {
@@ -71,9 +71,11 @@ export async function GET() {
     const totalRegistrations = nonCancelled.length
     const checkedInCount = regs.filter(r => r.checked_in_at).length
 
-    // Revenue: sum total_amount where payment was successful
+    // Revenue: sum total_amount for paid registrations only.
+    // Filter on payment_status (not status) so checked-in attendees aren't excluded,
+    // and so confirmed-but-unpaid pending registrations don't inflate the total.
     const paidRegs = regs.filter(
-      r => r.status === 'confirmed' || r.status === 'paid'
+      r => r.status !== 'cancelled' && r.payment_status === 'paid'
     )
     const totalRevenue = paidRegs.reduce(
       (sum, r) => sum + (Number(r.total_amount) || 0), 0
