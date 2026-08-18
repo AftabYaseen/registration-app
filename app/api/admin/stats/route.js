@@ -28,7 +28,8 @@ export async function GET() {
     const [
       { count: totalUsersCount, error: usersError },
       { data: eventsData, error: eventsError },
-      { data: registrationsRaw, error: regError }
+      { data: registrationsRaw, error: regError },
+      { data: revenueData }
     ] = await Promise.all([
       adminClient
         .from('user_profiles')
@@ -36,11 +37,18 @@ export async function GET() {
       adminClient
         .from('events')
         .select('*'),
+      // Limit to 10 rows — this is for the recent-activity display only
       adminClient
         .from('registrations')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(10)
+        .limit(10),
+      // Separate full-table query for accurate revenue (no limit)
+      adminClient
+        .from('registrations')
+        .select('total_amount')
+        .eq('payment_status', 'paid')
+        .neq('status', 'cancelled')
     ])
 
     if (usersError) {
@@ -96,8 +104,9 @@ export async function GET() {
       event: allEventsById[r.event_id] || eventsById[r.event_id] || null
     }))
 
-    const totalRevenue = registrationsData.reduce((sum, reg) => 
-      sum + (reg.total_amount || 0), 0
+    // Revenue from the full-table query (not capped at 10)
+    const totalRevenue = (revenueData || []).reduce((sum, r) =>
+      sum + (Number(r.total_amount) || 0), 0
     )
 
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)

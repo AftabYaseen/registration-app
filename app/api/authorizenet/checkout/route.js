@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 
@@ -78,14 +79,15 @@ export async function POST(request) {
     const taxAmount = taxEnabled ? Math.round(subtotal * taxRate * 100) / 100 : 0
     const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100
 
-    // Build line items for Authorize.net
+    // Build line items for Authorize.net (informational; the transaction `amount` is authoritative)
     const lineItems = registrations.map((reg, i) => ({
       lineItem: {
         itemId: String(i + 1),
         name: (reg.ticket_type?.name || 'Ticket').substring(0, 31),
         description: (event?.title || 'Event').substring(0, 255),
-        quantity: String(reg.quantity || 1),
-        unitPrice: String((Number(reg.ticket_type?.price) || 0).toFixed(2))
+        // Use total_amount as quantity-1 line so the displayed price matches the discount-adjusted total
+        quantity: '1',
+        unitPrice: String((Number(reg.total_amount) || 0).toFixed(2))
       }
     }))
 
@@ -127,7 +129,13 @@ export async function POST(request) {
               settingName: 'hostedPaymentReturnOptions',
               settingValue: JSON.stringify({
                 showReceipt: true,
-                url: `${appUrl}/api/authorizenet/webhook?registration_ids=${registrationIds.join(',')}&event_id=${eventId}`,
+                url: (() => {
+                  // Sign the return URL so the GET webhook can't be called without
+                  // going through Authorize.net's hosted payment page first.
+                  const secret = process.env.AUTHORIZENET_WEBHOOK_SECRET || process.env.NEXTAUTH_SECRET || ''
+                  const sig = createHmac('sha256', secret).update(registrationIds.join(',')).digest('hex')
+                  return `${appUrl}/api/authorizenet/webhook?registration_ids=${registrationIds.join(',')}&event_id=${eventId}&sig=${sig}`
+                })(),
                 urlText: 'Return to Event',
                 cancelUrl: `${appUrl}/e/${eventId}?payment=cancelled`,
                 cancelUrlText: 'Cancel Payment'
