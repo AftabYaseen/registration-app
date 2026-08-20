@@ -19,9 +19,9 @@ export default function OrganizerDashboard({ user, profile }) {
     { label: 'Dashboard', href: '/dashboard' },
     { label: 'My Events', href: '/organizer/events' },
     { label: 'Create Event', href: '/events/create' },
-    { label: 'Discount Codes', href: '/organizer/events' },
     { label: 'Reports', href: '/organizer/reports' },
-    { label: 'Check-in', href: '/checkin' }
+    { label: 'Payments', href: '/organizer/payments' },
+    { label: 'Check-in', href: '/checkin' },
   ]
 
   useEffect(() => {
@@ -189,14 +189,14 @@ export default function OrganizerDashboard({ user, profile }) {
               <span className="text-xs text-gray-400 mt-0.5">Public directory</span>
             </Link>
 
-            <Link href="/organizer/events" className="group flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-orange-200 bg-white hover:border-orange-400 hover:bg-orange-50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center">
+            <Link href="/organizer/payments" className="group flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-orange-200 bg-white hover:border-orange-400 hover:bg-orange-50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center">
               <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center mb-3 shadow-lg shadow-orange-500/20 group-hover:shadow-orange-500/40 group-hover:scale-110 transition-all">
                 <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                 </svg>
               </div>
-              <span className="text-sm font-semibold text-gray-800">Discount Codes</span>
-              <span className="text-xs text-gray-400 mt-0.5">Manage promos</span>
+              <span className="text-sm font-semibold text-gray-800">Payments</span>
+              <span className="text-xs text-gray-400 mt-0.5">Stripe / Authorize.net</span>
             </Link>
           </div>
         </div>

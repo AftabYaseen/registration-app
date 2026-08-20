@@ -78,8 +78,8 @@ export async function POST(request) {
 
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${appUrl}/settings?stripe=refresh`,
-      return_url: `${appUrl}/settings?stripe=return`,
+      refresh_url: `${appUrl}/organizer/payments?stripe=refresh`,
+      return_url: `${appUrl}/organizer/payments?stripe=return`,
       type: 'account_onboarding'
     })
 
