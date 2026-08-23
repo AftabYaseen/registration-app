@@ -1,17 +1,59 @@
 import { getStripe } from '@/lib/stripe/client'
 import { getPackageById } from '@/lib/stripe/packages'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient as createServerClient } from '@/lib/supabase/server'
 
 export async function POST(request) {
   try {
     const body = await request.json()
-    const { packageId, organizationId, userId, email } = body
+    const { packageId, userId: bodyUserId, organizationId: bodyOrgId, email: bodyEmail } = body
 
-    if (!packageId || !organizationId || !userId || !email) {
-      return Response.json(
-        { error: 'Missing required fields: packageId, organizationId, userId, email' },
-        { status: 400 }
-      )
+    if (!packageId) {
+      return Response.json({ error: 'Missing required field: packageId' }, { status: 400 })
+    }
+
+    const admin = createAdminClient()
+
+    // Prefer the server session — but during organizer signup email confirmation
+    // may not have completed yet, leaving no session cookie. In that case we
+    // accept the client-supplied userId + organizationId and verify server-side
+    // that the org actually belongs to that user (admin client, bypasses RLS).
+    let userId, organizationId, email
+
+    const serverClient = await createServerClient()
+    const { data: { user } } = await serverClient.auth.getUser()
+
+    if (user?.id) {
+      // Authenticated path — ignore client-supplied ids entirely
+      const { data: profile } = await admin
+        .from('user_profiles')
+        .select('organization_id, email')
+        .eq('id', user.id)
+        .single()
+      userId = user.id
+      organizationId = profile?.organization_id
+      email = profile?.email || user.email
+    } else {
+      // No session yet (new signup, email confirmation pending).
+      // Verify server-side that bodyOrgId is owned by bodyUserId.
+      if (!bodyUserId || !bodyOrgId) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      const { data: orgCheck } = await admin
+        .from('organizations')
+        .select('id, owner_id')
+        .eq('id', bodyOrgId)
+        .single()
+      if (!orgCheck || orgCheck.owner_id !== bodyUserId) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      userId = bodyUserId
+      organizationId = bodyOrgId
+      email = bodyEmail
+    }
+
+    if (!organizationId) {
+      return Response.json({ error: 'No organization found for this user' }, { status: 400 })
     }
 
     const pkg = getPackageById(packageId)
@@ -20,7 +62,6 @@ export async function POST(request) {
     }
 
     const stripe = getStripe()
-    const admin = createAdminClient()
 
     // Check if organization already has a Stripe customer
     const { data: org } = await admin

@@ -74,7 +74,9 @@ export default function ProfilePage() {
     setMessage('')
 
     try {
-      await updateUserProfile(user.id, formData)
+      // Exclude role — role changes must go through an admin API, not self-service
+      const { role: _role, ...safeData } = formData
+      await updateUserProfile(user.id, safeData)
       setMessage('Profile updated successfully!')
       setTimeout(() => setMessage(''), 3000)
     } catch (err) {

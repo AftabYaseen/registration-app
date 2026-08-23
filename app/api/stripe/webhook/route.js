@@ -16,13 +16,11 @@ export async function POST(request) {
 
   try {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
-    if (webhookSecret) {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret)
-    } else {
-      // In test mode without webhook secret, parse the event directly
-      event = JSON.parse(body)
-      console.warn('⚠️ Stripe webhook signature verification skipped (no STRIPE_WEBHOOK_SECRET)')
+    if (!webhookSecret) {
+      console.error('STRIPE_WEBHOOK_SECRET is not set — refusing unverified webhook')
+      return Response.json({ error: 'Webhook secret not configured' }, { status: 500 })
     }
+    event = stripe.webhooks.constructEvent(body, signature, webhookSecret)
   } catch (err) {
     console.error('Webhook signature verification failed:', err.message)
     return Response.json({ error: 'Invalid signature' }, { status: 400 })

@@ -14,16 +14,133 @@ import { PACKAGES } from '@/lib/stripe/packages'
 // Other roles (speaker, staff, volunteer, guest) exist in the system
 // but are assigned internally by organizers, not self-selected here.
 
-const BUSINESS_TYPES = [
-  'Event Management Company',
-  'Conference Organizer',
-  'Corporate Events',
-  'Wedding Planner',
-  'Concert & Festival',
-  'Non-Profit Organization',
-  'Education & Training',
-  'Sports & Recreation',
-  'Other'
+const BUSINESS_TYPE_GROUPS = [
+  {
+    label: 'Business & Professional Services',
+    options: [
+      'Consultant',
+      'Coach (Business, Life, Executive, Career)',
+      'Trainer / Facilitator',
+      'Speaker / Author',
+      'Professional Services Firm',
+      'Marketing Agency',
+      'Technology Company',
+      'Financial Services',
+      'Legal Services',
+      'Human Resources / Recruiting',
+      'Real Estate Services',
+      'Other Business Services',
+    ]
+  },
+  {
+    label: 'Education & Training',
+    options: [
+      'Training Provider',
+      'Educational Institution',
+      'Tutoring Services',
+      'Online Course Creator',
+      'Workforce Development Organization',
+      'Professional Certification Provider',
+    ]
+  },
+  {
+    label: 'Nonprofit & Community',
+    options: [
+      'Nonprofit Organization',
+      'Community Organization',
+      'Civic Organization',
+      'Membership Association',
+      'Chamber of Commerce',
+      'Foundation',
+      'Volunteer Organization',
+    ]
+  },
+  {
+    label: 'Health & Wellness',
+    options: [
+      'Health & Wellness Coach',
+      'Fitness Professional',
+      'Yoga / Meditation Instructor',
+      'Nutrition Professional',
+      'Wellness Center',
+      'Healthcare Organization',
+    ]
+  },
+  {
+    label: 'Faith-Based',
+    options: [
+      'Church',
+      'Ministry',
+      'Faith-Based Organization',
+      'Religious Education Program',
+    ]
+  },
+  {
+    label: 'Events & Entertainment',
+    options: [
+      'Event Planner',
+      'Conference Organizer',
+      'Festival Organizer',
+      'Entertainment Company',
+      'Arts Organization',
+      'Cultural Organization',
+    ]
+  },
+  {
+    label: 'Food & Hospitality',
+    options: [
+      'Restaurant',
+      'Caterer',
+      'Hospitality Business',
+      'Food Service Provider',
+    ]
+  },
+  {
+    label: 'Retail & E-Commerce',
+    options: [
+      'Retail Business',
+      'E-Commerce Business',
+      'Direct Sales Business',
+    ]
+  },
+  {
+    label: 'Manufacturing & Trades',
+    options: [
+      'Manufacturer',
+      'Construction Company',
+      'Skilled Trades Business',
+      'Environmental Services Provider',
+    ]
+  },
+  {
+    label: 'Government & Public Sector',
+    options: [
+      'Government Agency',
+      'Public Program',
+      'Economic Development Organization',
+    ]
+  },
+  {
+    label: 'Startup & Entrepreneurship',
+    options: [
+      'Startup Founder',
+      'Entrepreneur',
+      'Small Business Owner',
+      'Microbusiness Owner',
+      'Business Incubator',
+      'Business Accelerator',
+    ]
+  },
+  {
+    label: 'Personal & Special Interest',
+    options: [
+      'Hobby Group',
+      'Club / Association',
+      'Networking Group',
+      'Support Group',
+      'Alumni Group',
+    ]
+  },
 ]
 
 export default function RegisterPage() {
@@ -43,12 +160,18 @@ export default function RegisterPage() {
     confirmPassword: '',
     // Management-only
     companyName: '',
+    businessCategory: '',
     businessType: ''
   })
 
   const handleField = (e) => {
     const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    // Changing the category clears the specific type
+    if (name === 'businessCategory') {
+      setForm((prev) => ({ ...prev, businessCategory: value, businessType: '' }))
+    } else {
+      setForm((prev) => ({ ...prev, [name]: value }))
+    }
     setError('')
   }
 
@@ -84,8 +207,12 @@ export default function RegisterPage() {
         setError('Company name is required for organizer accounts')
         return false
       }
+      if (!form.businessCategory) {
+        setError('Please select your business category')
+        return false
+      }
       if (!form.businessType) {
-        setError('Please select your business type')
+        setError('Please select your specific business type')
         return false
       }
     }
@@ -324,7 +451,7 @@ export default function RegisterPage() {
 
         {/* Step 1 -- Package selection (organizer only) */}
         {step === 1 && (
-          <div className="space-y-6">
+          <div className="w-full max-w-lg mx-auto space-y-5">
             <div className="text-center">
               <button
                 type="button"
@@ -344,39 +471,39 @@ export default function RegisterPage() {
                   key={pkg.id}
                   type="button"
                   onClick={() => { setSelectedPackage(pkg.id); setStep(2) }}
-                  className={`group w-full text-left rounded-xl border-2 p-5 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 ${
+                  className={`group w-full text-left rounded-xl border p-5 bg-white transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${
                     pkg.highlight
-                      ? 'border-primary bg-primary/5 hover:border-primary hover:bg-primary/10'
-                      : 'border-gray-200 bg-white hover:border-primary'
+                      ? 'border-2 border-primary shadow-sm'
+                      : 'border border-gray-200 hover:border-gray-300'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-lg font-bold text-gray-900">{pkg.name}</h3>
+                  {/* Top row: name + price */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h3 className="text-base font-bold text-gray-900">{pkg.name}</h3>
                       {pkg.highlight && (
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary text-white">
                           Most popular
                         </span>
                       )}
                     </div>
-                    <div className="text-right">
-                      <span className="text-2xl font-bold text-gray-900">{pkg.priceDisplay}</span>
+                    <div className="flex-shrink-0 text-right">
+                      <span className="text-xl font-bold text-gray-900">{pkg.priceDisplay}</span>
                       <span className="text-sm text-gray-500">/mo</span>
                     </div>
                   </div>
-                  <p className="text-sm text-gray-500 mb-3">{pkg.users} internal users</p>
-                  <div className="flex flex-wrap gap-2">
+
+                  {/* Subtitle */}
+                  <p className="mt-1 text-sm text-gray-500">{pkg.users} internal users</p>
+
+                  {/* Feature chips */}
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {pkg.features.slice(0, 4).map((f) => (
-                      <span key={f} className="inline-flex items-center gap-1 text-xs text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full">
-                        <svg className="w-3 h-3 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                      <span key={f} className="inline-flex items-center gap-1.5 text-xs text-gray-600 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-full">
+                        <svg className="w-3 h-3 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
                         {f}
                       </span>
                     ))}
-                  </div>
-                  {/* Arrow indicator */}
-                  <div className="mt-3 text-sm font-semibold text-primary opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                    Select this plan
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
                   </div>
                 </button>
               ))}
@@ -457,12 +584,25 @@ export default function RegisterPage() {
                     <Field label="Company / Organization name" required>
                       <input name="companyName" value={form.companyName} onChange={handleField} required className="input" placeholder="Acme Events Inc." />
                     </Field>
-                    <Field label="Business type" required>
-                      <select name="businessType" value={form.businessType} onChange={handleField} required className="input">
-                        <option value="">Select your business type...</option>
-                        {BUSINESS_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    <Field label="Business category" required>
+                      <select name="businessCategory" value={form.businessCategory} onChange={handleField} required className="input">
+                        <option value="">Select a category...</option>
+                        {BUSINESS_TYPE_GROUPS.map((group) => (
+                          <option key={group.label} value={group.label}>{group.label}</option>
+                        ))}
                       </select>
                     </Field>
+
+                    {form.businessCategory && (
+                      <Field label="Business type" required>
+                        <select name="businessType" value={form.businessType} onChange={handleField} required className="input">
+                          <option value="">Select your type...</option>
+                          {BUSINESS_TYPE_GROUPS.find(g => g.label === form.businessCategory)?.options.map((t) => (
+                            <option key={t} value={t}>{t}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
                   </div>
                 )}
 

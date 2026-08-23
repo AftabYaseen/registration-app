@@ -19,6 +19,26 @@ export async function GET(request, { params }) {
     const { id } = await params
     const adminClient = createAdminClient()
 
+    // Determine caller identity and role — unauthenticated callers are allowed
+    // to see public event details but must not receive attendee PII.
+    let callerRole = null
+    let callerId = null
+    try {
+      const serverClient = await createServerClient()
+      const { data: { user } } = await serverClient.auth.getUser()
+      if (user?.id) {
+        callerId = user.id
+        const { data: profile } = await adminClient
+          .from('user_profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single()
+        callerRole = profile?.role || null
+      }
+    } catch {
+      // unauthenticated — proceed with null identity
+    }
+
     // Fetch the event by itself first — this is the only query that must
     // succeed for the page to render. The previous version wrapped this
     // in a complex join with optional relations; any one of them failing
@@ -37,10 +57,14 @@ export async function GET(request, { params }) {
       return Response.json({ error: eventError.message }, { status: 500 })
     }
 
+    const isAdmin = callerRole === 'admin' || callerRole === 'super_admin'
+    const isOwner = callerId && event.created_by === callerId
+    const canSeeRegistrations = isAdmin || isOwner
+
     // Fetch related rows independently so one failure doesn't tank the
     // whole response. Each block uses an explicit FK reference to keep
     // PostgREST from getting confused by multi-path joins.
-    const [organizerRes, ticketTypesRes, registrationsRes] = await Promise.all([
+    const queries = [
       event.created_by
         ? adminClient
             .from('user_profiles')
@@ -52,18 +76,25 @@ export async function GET(request, { params }) {
         .from('ticket_types')
         .select('*')
         .eq('event_id', id),
-      adminClient
-        .from('registrations')
-        .select('*')
-        .eq('event_id', id)
-    ])
+    ]
+
+    if (canSeeRegistrations) {
+      queries.push(
+        adminClient
+          .from('registrations')
+          .select('*')
+          .eq('event_id', id)
+      )
+    }
+
+    const [organizerRes, ticketTypesRes, registrationsRes] = await Promise.all(queries)
 
     return Response.json({
       event: {
         ...event,
         organizer: organizerRes.data || null,
         ticket_types: ticketTypesRes.data || [],
-        registrations: registrationsRes.data || []
+        registrations: canSeeRegistrations ? (registrationsRes?.data || []) : []
       }
     })
   } catch (err) {
