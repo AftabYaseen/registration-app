@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { signInWithProvider } from '@/lib/auth/client'
@@ -23,6 +23,25 @@ function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createClient()
+  const redirecting = useRef(false)
+
+  const redirectAfterLogin = async (userId) => {
+    if (redirecting.current) return
+    redirecting.current = true
+    setLoading(true)
+
+    const { data: profile } = await supabase
+      .from('user_profiles')
+      .select('first_name')
+      .eq('id', userId)
+      .maybeSingle()
+
+    if (!profile || !profile.first_name) {
+      router.replace('/profile/setup')
+    } else {
+      router.replace('/dashboard')
+    }
+  }
 
   useEffect(() => {
     // Check for any auth errors. These come back in TWO places:
@@ -51,17 +70,7 @@ function LoginForm() {
     async function checkExistingSession() {
       const { data: { session } } = await supabase.auth.getSession()
       if (session?.user) {
-        const { data: profile } = await supabase
-          .from('user_profiles')
-          .select('first_name')
-          .eq('id', session.user.id)
-          .maybeSingle()
-
-        if (!profile || !profile.first_name) {
-          router.replace('/profile/setup')
-        } else {
-          router.replace('/dashboard')
-        }
+        await redirectAfterLogin(session.user.id)
         return true
       }
       return false
@@ -72,22 +81,10 @@ function LoginForm() {
       setLoading(false)
     })
 
-    // Listen for auth state changes (e.g. after form login)
+    // Listen for auth state changes (e.g. after form login or OAuth return)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
-        setLoading(true)
-
-        const { data: profile } = await supabase
-          .from('user_profiles')
-          .select('first_name')
-          .eq('id', session.user.id)
-          .maybeSingle()
-
-        if (!profile || !profile.first_name) {
-          router.replace('/profile/setup')
-        } else {
-          router.replace('/dashboard')
-        }
+        await redirectAfterLogin(session.user.id)
       }
     })
 
