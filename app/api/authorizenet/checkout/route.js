@@ -1,4 +1,4 @@
-import { createHmac } from 'crypto'
+import { createHmac, createHash } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 
@@ -94,6 +94,13 @@ export async function POST(request) {
     const origin = new URL(request.url).origin
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || origin
 
+    // Deterministic 20-char invoice number: SHA-256 of all registration IDs
+    // Stored on every registration so the POST webhook can look all of them up
+    const invoiceNum = createHash('sha256')
+      .update(registrationIds.join(','))
+      .digest('hex')
+      .substring(0, 20)
+
     // Create Authorize.net Accept Hosted payment page
     const isProduction = process.env.AUTHORIZENET_ENV === 'production'
     const endpoint = isProduction
@@ -110,7 +117,7 @@ export async function POST(request) {
           transactionType: 'authCaptureTransaction',
           amount: String(totalAmount.toFixed(2)),
           order: {
-            invoiceNumber: registrationIds[0].substring(0, 20),
+            invoiceNumber: invoiceNum,
             description: `${event?.title || 'Event'} Registration`.substring(0, 255)
           },
           lineItems: { lineItem: lineItems.map(l => l.lineItem) },
@@ -197,10 +204,11 @@ export async function POST(request) {
       ? 'https://accept.authorize.net/payment/payment'
       : 'https://test.authorize.net/payment/payment'
 
-    // Save a reference on the registrations
+    // Store invoice number and token on registrations so the POST webhook can
+    // look up all registrations by invoice number and confirm them all at once
     await admin
       .from('registrations')
-      .update({ authnet_payment_token: token })
+      .update({ authnet_invoice_num: invoiceNum, authnet_payment_token: token })
       .in('id', registrationIds)
 
     return Response.json({

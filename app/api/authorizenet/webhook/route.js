@@ -107,7 +107,7 @@ export async function POST(request) {
       return Response.json({ received: true })
     }
 
-    // If we have an invoice number (registration ID), confirm it
+    // Confirm all registrations that share this invoice number
     if (invoiceNum) {
       const admin = createAdminClient()
       await admin
@@ -117,7 +117,7 @@ export async function POST(request) {
           payment_status: 'paid',
           updated_at: new Date().toISOString()
         })
-        .eq('id', invoiceNum)
+        .eq('authnet_invoice_num', invoiceNum)
         .eq('payment_status', 'pending_payment')
     }
 
