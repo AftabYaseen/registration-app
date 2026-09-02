@@ -167,72 +167,152 @@ export default function HomePage() {
       </header>
 
       {/* ── HERO ───────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden border-b border-gray-100">
-        {/* Soft gradient + dotted texture */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-50/50 via-white to-white pointer-events-none"></div>
-        <div
-          className="absolute inset-0 opacity-[0.035] pointer-events-none"
+      <section className="relative overflow-hidden bg-gray-950">
+        {/* Glow accents */}
+        <div className="absolute -top-32 right-0 w-[700px] h-[700px] rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--color-primary) 18%, transparent) 0%, transparent 70%)' }} />
+        <div className="absolute bottom-0 -left-40 w-[500px] h-[500px] rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 10%, transparent) 0%, transparent 70%)' }} />
+        {/* Subtle grid texture */}
+        <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
           style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #000 1px, transparent 0)',
-            backgroundSize: '22px 22px',
-          }}
-        ></div>
+            backgroundImage: 'linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }} />
 
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-primary-200 rounded-full mb-8 shadow-sm">
-            <span className="relative flex w-2 h-2">
-              <span className="absolute inline-flex w-full h-full rounded-full bg-primary opacity-60 animate-ping"></span>
-              <span className="relative inline-flex w-2 h-2 rounded-full bg-primary"></span>
-            </span>
-            <span className="text-xs font-semibold text-primary-700 uppercase tracking-wider">
-              Start your 14-day free trial
-            </span>
-          </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-[1.05] tracking-tight mb-6">
-            Run events without
-            <br />
-            the{' '}
-            <span className="relative inline-block">
-              <span className="relative z-10">platform tax</span>
-              <span className="absolute left-0 right-0 bottom-1 h-3 bg-primary-200/70 -z-0"></span>
-            </span>.
-          </h1>
+            {/* ── Left: copy ── */}
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 border border-white/20 rounded-full mb-8 backdrop-blur-sm">
+                <span className="relative flex w-2 h-2">
+                  <span className="absolute inline-flex w-full h-full rounded-full bg-primary opacity-70 animate-ping"></span>
+                  <span className="relative inline-flex w-2 h-2 rounded-full bg-primary"></span>
+                </span>
+                <span className="text-xs font-semibold text-white/80 uppercase tracking-wider">14-day free trial — no credit card</span>
+              </div>
 
-          <p className="text-lg sm:text-xl text-gray-600 leading-relaxed mb-10 max-w-2xl mx-auto">
-            At The Roc is event registration and check-in built for entrepreneurs and small
-            teams. Flat monthly pricing. Unlimited attendees. Zero per-ticket fees.
-          </p>
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.06] tracking-tight mb-6">
+                Run events.<br />
+                <span style={{ color: 'var(--color-primary)' }}>Keep</span> every dollar.
+              </h1>
 
-          {!user && !loading && (
-            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-12">
-              <Link href="/register" className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-all hover:shadow-lg hover:-translate-y-0.5">
-                Sign Up Free
-                <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-              </Link>
-              <Link href="/contact" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold bg-white text-gray-900 border-2 border-gray-200 rounded-lg hover:border-primary-300 hover:bg-primary-50/40 transition-all">
-                Book a Demo
-              </Link>
+              <p className="text-lg text-gray-300 leading-relaxed mb-8 max-w-lg">
+                Event registration and check-in for entrepreneurs and small teams.
+                Flat monthly pricing. Unlimited attendees. <strong className="text-white font-semibold">Zero per-ticket fees — ever.</strong>
+              </p>
+
+              {!user && !loading && (
+                <div className="flex flex-col sm:flex-row gap-3 mb-10">
+                  <Link href="/register"
+                    className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white rounded-lg transition-all hover:brightness-110 hover:-translate-y-0.5 hover:shadow-lg"
+                    style={{ background: 'var(--color-primary)' }}>
+                    Start Free Trial
+                    <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                  </Link>
+                  <Link href="/browse"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white bg-white/10 border border-white/20 rounded-lg hover:bg-white/15 transition-all backdrop-blur-sm">
+                    Browse Events
+                  </Link>
+                </div>
+              )}
+
+              {user && !loading && (
+                <div className="flex flex-col sm:flex-row gap-3 mb-10">
+                  <Link href="/dashboard"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white rounded-lg transition-all hover:brightness-110 hover:-translate-y-0.5"
+                    style={{ background: 'var(--color-primary)' }}>
+                    <ChartIcon className="w-5 h-5" />
+                    Go to Dashboard
+                  </Link>
+                  <Link href="/events/create"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white bg-white/10 border border-white/20 rounded-lg hover:bg-white/15 transition-all">
+                    <CalendarIcon className="w-5 h-5" />
+                    Create Event
+                  </Link>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-6 border-t border-white/10">
+                {['No per-ticket fees', 'No revenue share', 'Cancel anytime'].map((t) => (
+                  <span key={t} className="flex items-center gap-1.5 text-sm text-gray-400">
+                    <CheckCircleIcon className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-primary)' }} />
+                    {t}
+                  </span>
+                ))}
+              </div>
             </div>
-          )}
 
-          {user && !loading && (
-            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-12">
-              <Link href="/dashboard" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-all hover:shadow-lg hover:-translate-y-0.5">
-                <ChartIcon className="w-5 h-5" />
-                Go to Dashboard
-              </Link>
-              <Link href="/events/create" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold bg-white text-gray-900 border-2 border-gray-200 rounded-lg hover:border-primary-300 hover:bg-primary-50/40 transition-all">
-                <CalendarIcon className="w-5 h-5" />
-                Create Event
-              </Link>
+            {/* ── Right: mock event card ── */}
+            <div className="hidden lg:flex flex-col gap-4 items-center">
+              {/* Main event card */}
+              <div className="w-full max-w-sm bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden shadow-2xl">
+                {/* Card header */}
+                <div className="px-5 py-4 border-b border-white/10" style={{ background: 'color-mix(in srgb, var(--color-primary) 25%, transparent)' }}>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">Upcoming Event</p>
+                  <p className="text-base font-bold text-white">Annual Business Summit 2025</p>
+                  <p className="text-xs text-white/60 mt-0.5">Oct 15 · Chicago, IL</p>
+                </div>
+                {/* Ticket types */}
+                <div className="px-5 py-4 space-y-2.5">
+                  {[
+                    { label: 'VIP Early Access', price: '$299', sel: false },
+                    { label: 'Professional',     price: '$149', sel: true },
+                    { label: 'Student',          price: '$49',  sel: false },
+                  ].map((tk) => (
+                    <div key={tk.label}
+                      className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-all ${
+                        tk.sel
+                          ? 'border-primary bg-primary/20 text-white'
+                          : 'border-white/10 text-white/60 bg-white/5'
+                      }`}>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${tk.sel ? 'border-primary' : 'border-white/30'}`}>
+                          {tk.sel && <div className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--color-primary)' }} />}
+                        </div>
+                        <span className="text-sm font-medium">{tk.label}</span>
+                      </div>
+                      <span className={`text-sm font-bold ${tk.sel ? 'text-white' : 'text-white/50'}`}>{tk.price}</span>
+                    </div>
+                  ))}
+                </div>
+                {/* Progress bar */}
+                <div className="px-5 pb-4">
+                  <div className="flex justify-between text-xs text-white/50 mb-1.5">
+                    <span>Registrations</span>
+                    <span className="font-semibold text-white/70">312 / 400</span>
+                  </div>
+                  <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: '78%', background: 'var(--color-primary)' }} />
+                  </div>
+                </div>
+                {/* Register button */}
+                <div className="px-5 pb-5">
+                  <div className="w-full py-2.5 rounded-lg text-sm font-semibold text-center text-gray-900"
+                    style={{ background: 'var(--color-primary)' }}>
+                    Register Now →
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating stat chip */}
+              <div className="self-end mr-4 bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-4 py-3 flex items-center gap-3 shadow-lg">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ background: 'color-mix(in srgb, var(--color-primary) 20%, transparent)' }}>
+                  <UsersIcon className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />
+                </div>
+                <div>
+                  <p className="text-xs text-white/50">Checked in today</p>
+                  <p className="text-sm font-bold text-white">247 attendees</p>
+                </div>
+                <span className="relative flex w-2 h-2 ml-1">
+                  <span className="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style={{ background: 'var(--color-primary)' }}></span>
+                  <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: 'var(--color-primary)' }}></span>
+                </span>
+              </div>
             </div>
-          )}
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-6 border-t border-gray-200/80 max-w-xl mx-auto">
-            <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700"><CheckCircleIcon className="w-4 h-4 text-primary-600" /> No per-ticket fees</span>
-            <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700"><CheckCircleIcon className="w-4 h-4 text-primary-600" /> No revenue share</span>
-            <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700"><CheckCircleIcon className="w-4 h-4 text-primary-600" /> No contracts</span>
           </div>
         </div>
       </section>
