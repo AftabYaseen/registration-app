@@ -189,12 +189,20 @@ export async function POST(request) {
     const adminClient = createAdminClient()
     const { data: profile } = await adminClient
       .from('user_profiles')
-      .select('role')
+      .select('role, approval_status')
       .eq('id', user.id)
       .single()
 
     if (!profile || !canCreateEvents(profile.role)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Organizers must be approved before creating events
+    if (profile.role === 'organizer' && profile.approval_status !== 'approved') {
+      const msg = profile.approval_status === 'rejected'
+        ? 'Your organizer application was not approved. Please contact support.'
+        : 'Your organizer account is pending approval. You can create events once an admin approves your account.'
+      return Response.json({ error: msg }, { status: 403 })
     }
 
     const body = await request.json()

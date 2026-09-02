@@ -171,7 +171,8 @@ function ProfileSetupForm() {
         job_title: formData.job_title.trim() || null,
         role: formData.role,
         is_active: true,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        ...(formData.role === 'organizer' ? { approval_status: 'pending_approval' } : {})
       }
 
       const { data, error: upsertError } = await supabase
