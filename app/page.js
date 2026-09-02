@@ -19,6 +19,7 @@ import { PACKAGES } from '@/lib/stripe/packages'
 // ── CORE FEATURE GROUPS ──────────────────────────────────────────────────────
 const FEATURES = [
   {
+    tab: 'Registration',
     title: 'Registration & Payments',
     desc: 'Custom forms by attendee type, multiple ticket options, secure payments, promo codes, invoices, and receipts.',
     points: [
@@ -29,6 +30,7 @@ const FEATURES = [
     ],
   },
   {
+    tab: 'Check-In',
     title: 'Attendee Check-In',
     desc: 'QR and badge scanning, fast on-site sign-in, and manual options with per-session attendance tracking.',
     points: [
@@ -39,6 +41,7 @@ const FEATURES = [
     ],
   },
   {
+    tab: 'Access',
     title: 'Role-Based Access',
     desc: 'Support attendees, speakers, staff, volunteers, and guests with a dedicated speaker portal and scheduling.',
     points: [
@@ -49,6 +52,7 @@ const FEATURES = [
     ],
   },
   {
+    tab: 'Communication',
     title: 'Communication',
     desc: 'Automated confirmations and reminders, targeted email messaging, plus optional SMS for critical updates.',
     points: [
@@ -59,6 +63,7 @@ const FEATURES = [
     ],
   },
   {
+    tab: 'Reports',
     title: 'Reporting & Insights',
     desc: 'Attendance and check-in reports, revenue and payment tracking, and post-event feedback and surveys.',
     points: [
@@ -69,6 +74,7 @@ const FEATURES = [
     ],
   },
   {
+    tab: 'Security',
     title: 'Accessible & Secure',
     desc: 'ADA-conscious design, multi-language support, secure storage, and role-based access control.',
     points: [
@@ -92,6 +98,7 @@ export default function HomePage() {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [activeFeatureTab, setActiveFeatureTab] = useState('All')
   const { logo: siteLogo } = useSiteLogo()
 
   useEffect(() => {
@@ -189,8 +196,12 @@ export default function HomePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-18 text-center">
 
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-full mb-6">
-            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider">14-day free trial — no credit card</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-6 border"
+            style={{
+              background: 'color-mix(in srgb, var(--color-primary) 12%, white)',
+              borderColor: 'color-mix(in srgb, var(--color-primary) 35%, transparent)',
+            }}>
+            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'color-mix(in srgb, var(--color-primary) 80%, #166534)' }}>14-day free trial — no credit card</span>
           </div>
 
           {/* Headline */}
@@ -286,6 +297,35 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ── MARQUEE ────────────────────────────────────────────────────────── */}
+      <div className="overflow-hidden border-y border-gray-100 bg-white py-4 select-none">
+        <div className="marquee-track gap-0">
+          {[...Array(2)].map((_, pass) => (
+            <div key={pass} className="flex items-center gap-0 flex-shrink-0">
+              {[
+                'No per-ticket fees',
+                'QR Code Check-In',
+                'Custom Registration Forms',
+                'Promo & Discount Codes',
+                'Role-Based Access',
+                'Automated Emails',
+                'Direct Payments',
+                'Multiple Ticket Types',
+                'Event Analytics',
+                'Unlimited Attendees',
+                'Cancel Anytime',
+                'Stripe & Authorize.net',
+              ].map((item) => (
+                <span key={item} className="inline-flex items-center gap-2 px-5 text-sm font-medium text-gray-500 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'var(--color-primary)' }} />
+                  {item}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* ── ABOUT + WHY (combined) ─────────────────────────────────────────── */}
       <section id="about" className="py-20 sm:py-28 bg-gray-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -346,7 +386,7 @@ export default function HomePage() {
       {/* ── CORE FEATURES ──────────────────────────────────────────────────── */}
       <section id="features" className="py-20 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14 reveal">
+          <div className="text-center mb-10 reveal">
             <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-3">Core features</p>
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Everything you need to run an event.
@@ -356,9 +396,35 @@ export default function HomePage() {
             </p>
           </div>
 
+          {/* Tab bar */}
+          <div className="flex flex-wrap justify-center gap-2 mb-10">
+            {['All', ...FEATURES.map((f) => f.tab)].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveFeatureTab(tab)}
+                className="px-4 py-2 text-sm font-semibold rounded-full border transition-all"
+                style={activeFeatureTab === tab ? {
+                  background: 'var(--color-primary)',
+                  borderColor: 'var(--color-primary)',
+                  color: '#fff',
+                } : {
+                  background: 'white',
+                  borderColor: '#e5e7eb',
+                  color: '#6b7280',
+                }}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map((f, i) => (
-              <div key={f.title} className={`bg-white border border-gray-200 rounded-xl p-6 hover:border-primary-300 hover:shadow-md transition-all reveal reveal-d${(i % 3) + 1}`}>
+            {FEATURES.filter((f) => activeFeatureTab === 'All' || f.tab === activeFeatureTab).map((f, i) => (
+              <div key={f.title} className="bg-white border border-gray-200 rounded-xl p-6 hover:border-primary-300 hover:shadow-md transition-all">
+                <div className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold mb-3"
+                  style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, white)', color: 'color-mix(in srgb, var(--color-primary) 80%, #166534)' }}>
+                  {f.tab}
+                </div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">{f.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed mb-5">{f.desc}</p>
                 <ul className="space-y-2">
