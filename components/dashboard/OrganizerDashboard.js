@@ -45,17 +45,34 @@ export default function OrganizerDashboard({ user, profile }) {
 
       setEvents(eventsData || [])
 
+      const eventIds = (eventsData || []).map(e => e.id)
+
+      // Fetch paid revenue across all organizer events
+      let totalRevenue = 0
+      if (eventIds.length > 0) {
+        const { data: revenueRows } = await supabase
+          .from('registrations')
+          .select('total_amount')
+          .in('event_id', eventIds)
+          .eq('payment_status', 'paid')
+          .neq('status', 'cancelled')
+        totalRevenue = (revenueRows || []).reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0)
+      }
+
       // Calculate stats
-      const now = new Date()
-      const activeEvents = eventsData?.filter(e => 
+      const activeEvents = eventsData?.filter(e =>
         e.status === 'published' || e.status === 'registration_open'
       ).length || 0
+
+      const totalRegistrations = eventsData?.reduce(
+        (sum, e) => sum + (e.registrations?.[0]?.count || 0), 0
+      ) || 0
 
       setStats({
         totalEvents: eventsData?.length || 0,
         activeEvents,
-        totalRegistrations: 0, // Calculate from registrations
-        totalRevenue: 0 // Calculate from payments
+        totalRegistrations,
+        totalRevenue,
       })
     } catch (error) {
       console.error('Error loading organizer data:', error)

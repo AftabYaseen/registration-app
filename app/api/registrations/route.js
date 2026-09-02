@@ -187,7 +187,73 @@ export async function POST(request) {
       }
     }
 
-    // 5. Insert registrations
+    // 5. Atomically claim seats before inserting registrations (optimistic locking).
+    // Each UPDATE matches only if quantity_sold hasn't changed since our read — a
+    // concurrent request that already incremented will match 0 rows, returning an
+    // explicit "sold out" error instead of silently overselling.
+    const claimedTicketIds = []
+    for (const item of items) {
+      const tt = ticketById[item.ticket_type_id]
+      const qty = Number(item.quantity) || 0
+      const currentSold = tt.quantity_sold || 0
+      const newSold = currentSold + qty
+
+      const { data: claimed, error: claimError } = await adminClient
+        .from('ticket_types')
+        .update({ quantity_sold: newSold })
+        .eq('id', item.ticket_type_id)
+        .eq('quantity_sold', currentSold) // optimistic lock: only update if unchanged
+        .select('id')
+
+      if (claimError || !claimed || claimed.length === 0) {
+        // Another request already took seats — release any we already claimed
+        for (const cid of claimedTicketIds) {
+          const prev = ticketById[cid]
+          await adminClient
+            .from('ticket_types')
+            .update({ quantity_sold: Math.max(0, (prev.quantity_sold || 0)) })
+            .eq('id', cid)
+            .eq('quantity_sold', (prev.quantity_sold || 0) + (items.find(i => i.ticket_type_id === cid) ? Number(items.find(i => i.ticket_type_id === cid).quantity) || 0 : 0))
+        }
+        const remaining = tt.quantity_available != null
+          ? Math.max(0, tt.quantity_available - currentSold)
+          : null
+        return Response.json({
+          error: remaining === 0
+            ? `"${tt.name}" just sold out — please try again`
+            : `Ticket "${tt.name}" was just updated — please refresh and try again`
+        }, { status: 409 })
+      }
+      claimedTicketIds.push(item.ticket_type_id)
+    }
+
+    // 5b. Atomically claim one use of the discount code (if any).
+    if (discountResult) {
+      const codeRow = discountResult.codeRow
+      const currentUses = codeRow.current_uses || 0
+      const { data: codeClaimed, error: codeClaimError } = await adminClient
+        .from('discount_codes')
+        .update({ current_uses: currentUses + 1 })
+        .eq('id', codeRow.id)
+        .eq('current_uses', currentUses)
+        .select('id')
+
+      if (codeClaimError || !codeClaimed || codeClaimed.length === 0) {
+        // Code was maxed out between our validate call and now — release seat claims
+        for (const item of items) {
+          const tt = ticketById[item.ticket_type_id]
+          const qty = Number(item.quantity) || 0
+          await adminClient
+            .from('ticket_types')
+            .update({ quantity_sold: Math.max(0, (tt.quantity_sold || 0)) })
+            .eq('id', item.ticket_type_id)
+            .eq('quantity_sold', (tt.quantity_sold || 0) + qty)
+        }
+        return Response.json({ error: 'Discount code just reached its usage limit — please try again without it' }, { status: 409 })
+      }
+    }
+
+    // 6. Insert registrations (seats and discount use already claimed above)
     const rows = items.map((item) => {
       const tt = ticketById[item.ticket_type_id]
       const qty = Number(item.quantity) || 0
@@ -219,35 +285,25 @@ export async function POST(request) {
 
     if (insertError) {
       console.error('Registration insert error:', insertError)
+      // Best-effort rollback of claimed seats
+      for (const item of items) {
+        const tt = ticketById[item.ticket_type_id]
+        const qty = Number(item.quantity) || 0
+        await adminClient
+          .from('ticket_types')
+          .update({ quantity_sold: Math.max(0, (tt.quantity_sold || 0)) })
+          .eq('id', item.ticket_type_id)
+          .eq('quantity_sold', (tt.quantity_sold || 0) + qty)
+      }
+      if (discountResult) {
+        const codeRow = discountResult.codeRow
+        await adminClient
+          .from('discount_codes')
+          .update({ current_uses: Math.max(0, (codeRow.current_uses || 0)) })
+          .eq('id', codeRow.id)
+          .eq('current_uses', (codeRow.current_uses || 0) + 1)
+      }
       return Response.json({ error: insertError.message }, { status: 500 })
-    }
-
-    // 6. Best-effort: bump quantity_sold on each ticket type. We do this
-    // after the insert succeeds so a count mismatch is preferable to a
-    // double-charge. A future Postgres function would make this atomic.
-    for (const item of items) {
-      const tt = ticketById[item.ticket_type_id]
-      const qty = Number(item.quantity) || 0
-      const newSold = (tt.quantity_sold || 0) + qty
-      const { error: bumpError } = await adminClient
-        .from('ticket_types')
-        .update({ quantity_sold: newSold })
-        .eq('id', item.ticket_type_id)
-      if (bumpError) {
-        console.error('quantity_sold bump failed for ticket', item.ticket_type_id, bumpError)
-      }
-    }
-
-    // 6b. Best-effort: bump current_uses on the discount code so
-    // max_uses caps are enforced going forward.
-    if (discountResult) {
-      const { error: useBumpError } = await adminClient
-        .from('discount_codes')
-        .update({ current_uses: (discountResult.codeRow.current_uses || 0) + 1 })
-        .eq('id', discountResult.codeRow.id)
-      if (useBumpError) {
-        console.error('discount current_uses bump failed:', useBumpError)
-      }
     }
 
     // 7. For paid tickets, return early — the webhook will confirm + email

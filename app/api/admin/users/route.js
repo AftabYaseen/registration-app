@@ -21,9 +21,9 @@ export async function GET(request) {
       .eq('id', user.id)
       .single()
 
-    if (profile?.role !== 'super_admin') {
+    if (!['admin', 'super_admin'].includes(profile?.role)) {
       return NextResponse.json(
-        { error: 'Forbidden: Super admin access required' },
+        { error: 'Forbidden: Admin access required' },
         { status: 403 }
       )
     }
