@@ -298,7 +298,8 @@ export default function HomePage() {
       </section>
 
       {/* ── MARQUEE ────────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden border-y border-gray-100 bg-white py-4 select-none">
+      <div className="overflow-hidden border-y py-4 select-none"
+        style={{ background: 'color-mix(in srgb, var(--color-primary) 8%, white)', borderColor: 'color-mix(in srgb, var(--color-primary) 20%, transparent)' }}>
         <div className="marquee-track gap-0">
           {[...Array(2)].map((_, pass) => (
             <div key={pass} className="flex items-center gap-0 flex-shrink-0">

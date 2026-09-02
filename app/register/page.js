@@ -212,8 +212,12 @@ export default function RegisterPage() {
       setError('Please enter a valid email address')
       return false
     }
-    if (form.password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (form.password.length < 8) {
+      setError('Password must be at least 8 characters')
+      return false
+    }
+    if (!/[A-Z]/.test(form.password) || !/[0-9]/.test(form.password)) {
+      setError('Password must contain at least one uppercase letter and one number')
       return false
     }
     if (form.password !== form.confirmPassword) {
@@ -587,8 +591,8 @@ export default function RegisterPage() {
                 </Field>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Password" required hint="At least 6 characters">
-                    <input type="password" name="password" value={form.password} onChange={handleField} required minLength={6} className="input" />
+                  <Field label="Password" required hint="8+ chars, one uppercase, one number">
+                    <input type="password" name="password" value={form.password} onChange={handleField} required minLength={8} className="input" />
                   </Field>
                   <Field label="Confirm password" required>
                     <input type="password" name="confirmPassword" value={form.confirmPassword} onChange={handleField} required className="input" />
