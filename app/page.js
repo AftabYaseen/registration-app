@@ -185,152 +185,107 @@ export default function HomePage() {
       </header>
 
       {/* ── HERO ───────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-gray-950">
-        {/* Glow accents */}
-        <div className="absolute -top-32 right-0 w-[700px] h-[700px] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--color-primary) 18%, transparent) 0%, transparent 70%)' }} />
-        <div className="absolute bottom-0 -left-40 w-[500px] h-[500px] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 10%, transparent) 0%, transparent 70%)' }} />
-        {/* Subtle grid texture */}
-        <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }} />
+      <section className="bg-white border-b border-gray-100">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 sm:pt-28 sm:pb-20 text-center">
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-full mb-8">
+            <span className="relative flex w-2 h-2">
+              <span className="absolute inline-flex w-full h-full rounded-full opacity-70 animate-ping" style={{ background: 'var(--color-primary)' }}></span>
+              <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: 'var(--color-primary)' }}></span>
+            </span>
+            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider">14-day free trial — no credit card</span>
+          </div>
 
-            {/* ── Left: copy ── */}
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 border border-white/20 rounded-full mb-8 backdrop-blur-sm">
-                <span className="relative flex w-2 h-2">
-                  <span className="absolute inline-flex w-full h-full rounded-full bg-primary opacity-70 animate-ping"></span>
-                  <span className="relative inline-flex w-2 h-2 rounded-full bg-primary"></span>
-                </span>
-                <span className="text-xs font-semibold text-white/80 uppercase tracking-wider">14-day free trial — no credit card</span>
-              </div>
+          {/* Headline */}
+          <h1 className="text-5xl sm:text-6xl lg:text-[4rem] font-bold text-gray-900 leading-[1.05] tracking-tight mb-6">
+            Run events.<br />
+            <span style={{ color: 'var(--color-primary)' }}>Keep</span> every dollar.
+          </h1>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.06] tracking-tight mb-6">
-                Run events.<br />
-                <span style={{ color: 'var(--color-primary)' }}>Keep</span> every dollar.
-              </h1>
+          {/* Sub-headline */}
+          <p className="text-xl text-gray-500 leading-relaxed mb-10 max-w-2xl mx-auto">
+            Event registration and check-in for entrepreneurs and small teams.
+            Flat monthly pricing. Unlimited attendees.{' '}
+            <strong className="text-gray-700 font-semibold">Zero per-ticket fees — ever.</strong>
+          </p>
 
-              <p className="text-lg text-gray-300 leading-relaxed mb-8 max-w-lg">
-                Event registration and check-in for entrepreneurs and small teams.
-                Flat monthly pricing. Unlimited attendees. <strong className="text-white font-semibold">Zero per-ticket fees — ever.</strong>
-              </p>
-
-              {!user && !loading && (
-                <div className="flex flex-col sm:flex-row gap-3 mb-10">
-                  <Link href="/register"
-                    className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white rounded-lg transition-all hover:brightness-110 hover:-translate-y-0.5 hover:shadow-lg"
-                    style={{ background: 'var(--color-primary)' }}>
-                    Start Free Trial
-                    <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-                  </Link>
-                  <Link href="/browse"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white bg-white/10 border border-white/20 rounded-lg hover:bg-white/15 transition-all backdrop-blur-sm">
-                    Browse Events
-                  </Link>
-                </div>
-              )}
-
-              {user && !loading && (
-                <div className="flex flex-col sm:flex-row gap-3 mb-10">
-                  <Link href="/dashboard"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white rounded-lg transition-all hover:brightness-110 hover:-translate-y-0.5"
-                    style={{ background: 'var(--color-primary)' }}>
-                    <ChartIcon className="w-5 h-5" />
-                    Go to Dashboard
-                  </Link>
-                  <Link href="/events/create"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white bg-white/10 border border-white/20 rounded-lg hover:bg-white/15 transition-all">
-                    <CalendarIcon className="w-5 h-5" />
-                    Create Event
-                  </Link>
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-x-5 gap-y-2 pt-6 border-t border-white/10">
-                {['No per-ticket fees', 'No revenue share', 'Cancel anytime'].map((t) => (
-                  <span key={t} className="flex items-center gap-1.5 text-sm text-gray-400">
-                    <CheckCircleIcon className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-primary)' }} />
-                    {t}
-                  </span>
-                ))}
-              </div>
+          {/* CTAs */}
+          {!user && !loading && (
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-10">
+              <Link href="/register"
+                className="group inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-white rounded-lg transition-all hover:brightness-110 hover:-translate-y-0.5 hover:shadow-lg"
+                style={{ background: 'var(--color-primary)' }}>
+                Start Free Trial
+                <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+              </Link>
+              <Link href="/browse"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all">
+                Browse Events
+              </Link>
             </div>
+          )}
 
-            {/* ── Right: mock event card ── */}
-            <div className="hidden lg:flex flex-col gap-4 items-center">
-              {/* Main event card */}
-              <div className="w-full max-w-sm bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden shadow-2xl">
-                {/* Card header */}
-                <div className="px-5 py-4 border-b border-white/10" style={{ background: 'color-mix(in srgb, var(--color-primary) 25%, transparent)' }}>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">Upcoming Event</p>
-                  <p className="text-base font-bold text-white">Annual Business Summit 2025</p>
-                  <p className="text-xs text-white/60 mt-0.5">Oct 15 · Chicago, IL</p>
-                </div>
-                {/* Ticket types */}
-                <div className="px-5 py-4 space-y-2.5">
-                  {[
-                    { label: 'VIP Early Access', price: '$299', sel: false },
-                    { label: 'Professional',     price: '$149', sel: true },
-                    { label: 'Student',          price: '$49',  sel: false },
-                  ].map((tk) => (
-                    <div key={tk.label}
-                      className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-all ${
-                        tk.sel
-                          ? 'border-primary bg-primary/20 text-white'
-                          : 'border-white/10 text-white/60 bg-white/5'
-                      }`}>
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${tk.sel ? 'border-primary' : 'border-white/30'}`}>
-                          {tk.sel && <div className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--color-primary)' }} />}
-                        </div>
-                        <span className="text-sm font-medium">{tk.label}</span>
-                      </div>
-                      <span className={`text-sm font-bold ${tk.sel ? 'text-white' : 'text-white/50'}`}>{tk.price}</span>
-                    </div>
-                  ))}
-                </div>
-                {/* Progress bar */}
-                <div className="px-5 pb-4">
-                  <div className="flex justify-between text-xs text-white/50 mb-1.5">
-                    <span>Registrations</span>
-                    <span className="font-semibold text-white/70">312 / 400</span>
-                  </div>
-                  <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: '78%', background: 'var(--color-primary)' }} />
-                  </div>
-                </div>
-                {/* Register button */}
-                <div className="px-5 pb-5">
-                  <div className="w-full py-2.5 rounded-lg text-sm font-semibold text-center text-gray-900"
-                    style={{ background: 'var(--color-primary)' }}>
-                    Register Now →
-                  </div>
-                </div>
-              </div>
-
-              {/* Floating stat chip */}
-              <div className="self-end mr-4 bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-4 py-3 flex items-center gap-3 shadow-lg">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'color-mix(in srgb, var(--color-primary) 20%, transparent)' }}>
-                  <UsersIcon className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />
-                </div>
-                <div>
-                  <p className="text-xs text-white/50">Checked in today</p>
-                  <p className="text-sm font-bold text-white">247 attendees</p>
-                </div>
-                <span className="relative flex w-2 h-2 ml-1">
-                  <span className="absolute inline-flex w-full h-full rounded-full opacity-60 animate-ping" style={{ background: 'var(--color-primary)' }}></span>
-                  <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: 'var(--color-primary)' }}></span>
-                </span>
-              </div>
+          {user && !loading && (
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-10">
+              <Link href="/dashboard"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-white rounded-lg transition-all hover:brightness-110 hover:-translate-y-0.5"
+                style={{ background: 'var(--color-primary)' }}>
+                <ChartIcon className="w-5 h-5" />
+                Go to Dashboard
+              </Link>
+              <Link href="/events/create"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all">
+                <CalendarIcon className="w-5 h-5" />
+                Create Event
+              </Link>
             </div>
+          )}
 
+          {/* Trust strip */}
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            {['No per-ticket fees', 'No revenue share', 'Cancel anytime'].map((t) => (
+              <span key={t} className="flex items-center gap-1.5 text-sm text-gray-500">
+                <CheckCircleIcon className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--color-primary)' }} />
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Feature highlight strip */}
+        <div className="border-t border-gray-100 bg-gray-50">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {[
+                {
+                  icon: <TicketIcon className="w-5 h-5" />,
+                  title: 'Registration & Tickets',
+                  desc: 'Multiple ticket types, custom forms, promo codes, and receipts — all in one place.',
+                },
+                {
+                  icon: <UsersIcon className="w-5 h-5" />,
+                  title: 'QR Check-In',
+                  desc: 'Fast on-site check-in with QR scanning, manual fallback, and per-session tracking.',
+                },
+                {
+                  icon: <MoneyIcon className="w-5 h-5" />,
+                  title: 'Direct Payments',
+                  desc: 'Connect Stripe or Authorize.net. Funds go straight to you — the platform never holds them.',
+                },
+              ].map(({ icon, title, desc }) => (
+                <div key={title} className="flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white"
+                    style={{ background: 'var(--color-primary)' }}>
+                    {icon}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900 mb-1">{title}</p>
+                    <p className="text-sm text-gray-500 leading-relaxed">{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
