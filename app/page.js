@@ -186,14 +186,10 @@ export default function HomePage() {
 
       {/* ── HERO ───────────────────────────────────────────────────────────── */}
       <section className="bg-white border-b border-gray-100">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 sm:pt-28 sm:pb-20 text-center">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-18 text-center">
 
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-full mb-8">
-            <span className="relative flex w-2 h-2">
-              <span className="absolute inline-flex w-full h-full rounded-full opacity-70 animate-ping" style={{ background: 'var(--color-primary)' }}></span>
-              <span className="relative inline-flex w-2 h-2 rounded-full" style={{ background: 'var(--color-primary)' }}></span>
-            </span>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-full mb-6">
             <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider">14-day free trial — no credit card</span>
           </div>
 
