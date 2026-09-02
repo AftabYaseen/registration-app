@@ -189,29 +189,40 @@ function BrowseContent() {
     <div className="min-h-screen bg-gray-50">
 
       {/* ── Nav ── */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            {siteLogo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={siteLogo} alt="At The Roc" className="w-8 h-8 rounded-lg object-cover" />
-            ) : (
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" /></svg>
-              </div>
-            )}
-            <span className="font-bold text-gray-900 text-sm">At The Roc</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            {user ? (
-              <Link href="/dashboard" className="text-sm font-medium text-primary hover:underline">My Dashboard</Link>
-            ) : (
-              <>
-                <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-primary hidden sm:block">Sign in</Link>
-                <Link href="/register" className="btn-primary text-sm px-4 py-1.5">Get started</Link>
-              </>
-            )}
+      <nav className="bg-white/95 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <Link href="/" className="flex items-center gap-3">
+              {siteLogo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={siteLogo} alt="At The Roc" className="h-10 w-10 object-contain rounded-lg" />
+              ) : (
+                <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" /></svg>
+                </div>
+              )}
+              <span className="text-xl font-bold text-gray-900">At The Roc</span>
+            </Link>
+            <div className="hidden md:flex items-center gap-7">
+              {[
+                { href: '/browse',   label: 'Browse Events' },
+                { href: '/how-to',   label: 'How It Works' },
+                { href: '/#pricing', label: 'Pricing' },
+                { href: '/contact',  label: 'Contact' },
+              ].map(({ href, label }) => (
+                <Link key={href} href={href} className="text-sm font-medium text-gray-600 hover:text-primary transition-colors">{label}</Link>
+              ))}
+            </div>
+            <div className="flex items-center gap-3">
+              {user ? (
+                <Link href="/dashboard" className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors">Dashboard</Link>
+              ) : (
+                <>
+                  <Link href="/login" className="hidden sm:inline-block text-sm font-medium text-gray-700 hover:text-primary transition-colors">Sign In</Link>
+                  <Link href="/register" className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors">Sign Up Free</Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </nav>
@@ -309,6 +320,19 @@ function BrowseContent() {
           </div>
         )}
       </div>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-gray-200 bg-white mt-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+          <p>© {new Date().getFullYear()} At The Roc. All rights reserved.</p>
+          <p className="italic text-gray-400">Meet at the rock.</p>
+          <div className="flex gap-5">
+            <Link href="/how-to"  className="hover:text-gray-900 transition-colors">How It Works</Link>
+            <Link href="/contact" className="hover:text-gray-900 transition-colors">Contact</Link>
+            <Link href="/privacy" className="hover:text-gray-900 transition-colors">Privacy</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

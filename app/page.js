@@ -112,6 +112,24 @@ export default function HomePage() {
     checkAuth()
   }, [])
 
+  // Scroll-reveal: watch all .reveal elements and add .in-view when they enter viewport
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    )
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [loading])
+
   return (
     <div className="min-h-screen bg-white">
       {/* ── HEADER ─────────────────────────────────────────────────────────── */}
@@ -323,13 +341,13 @@ export default function HomePage() {
 
           {/* Header */}
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 mb-16">
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5 reveal">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-3">Built differently</p>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-gray-900 leading-[1.1] tracking-tight">
                 A registration platform that respects your budget and your time.
               </h2>
             </div>
-            <div className="lg:col-span-7 lg:pt-3">
+            <div className="lg:col-span-7 lg:pt-3 reveal reveal-d2">
               <p className="text-lg text-gray-600 leading-relaxed mb-4">
                 Most registration platforms are powerful but expensive, complex, and overwhelming.
                 They charge per ticket, take a cut of every sale, and lock you into long contracts.
@@ -348,8 +366,8 @@ export default function HomePage() {
               { stat: '< 10 min',   label: 'To launch an event',  sub: 'No setup calls required' },
               { stat: 'Unlimited',  label: 'Attendees per event', sub: 'On every plan' },
               { stat: 'Month-to-month', label: 'Billing',         sub: 'Cancel anytime' },
-            ].map((s) => (
-              <div key={s.label} className="bg-white p-6 sm:p-7">
+            ].map((s, i) => (
+              <div key={s.label} className={`bg-white p-6 sm:p-7 reveal reveal-d${i + 1}`}>
                 <p className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 tracking-tight">{s.stat}</p>
                 <p className="text-sm font-semibold text-gray-900">{s.label}</p>
                 <p className="text-xs text-gray-500 mt-1">{s.sub}</p>
@@ -360,7 +378,7 @@ export default function HomePage() {
           {/* Why cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {WHY.map((w, i) => (
-              <div key={w.title} className="bg-white border border-gray-200 rounded-xl p-6 hover:border-primary-300 hover:shadow-md transition-all">
+              <div key={w.title} className={`bg-white border border-gray-200 rounded-xl p-6 hover:border-primary-300 hover:shadow-md transition-all reveal reveal-d${i + 1}`}>
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-9 h-9 bg-primary text-white rounded-lg flex items-center justify-center text-sm font-bold">
                     {String(i + 1).padStart(2, '0')}
@@ -377,7 +395,7 @@ export default function HomePage() {
       {/* ── CORE FEATURES ──────────────────────────────────────────────────── */}
       <section id="features" className="py-20 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
+          <div className="text-center mb-14 reveal">
             <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-3">Core features</p>
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Everything you need to run an event.
@@ -388,8 +406,8 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="bg-white border border-gray-200 rounded-xl p-6 hover:border-primary-300 hover:shadow-md transition-all">
+            {FEATURES.map((f, i) => (
+              <div key={f.title} className={`bg-white border border-gray-200 rounded-xl p-6 hover:border-primary-300 hover:shadow-md transition-all reveal reveal-d${(i % 3) + 1}`}>
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">{f.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed mb-5">{f.desc}</p>
                 <ul className="space-y-2">
@@ -409,7 +427,7 @@ export default function HomePage() {
       {/* ── PRICING ────────────────────────────────────────────────────────── */}
       <section id="pricing" className="py-20 sm:py-24 bg-gray-50 border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
+          <div className="text-center mb-14 reveal">
             <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-3">Simple, transparent pricing</p>
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Priced for entrepreneurs and small organizations.
@@ -422,10 +440,10 @@ export default function HomePage() {
 
           {/* Pricing cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {PACKAGES.map((t) => (
+              {PACKAGES.map((t, i) => (
                 <div
                   key={t.id}
-                  className={`rounded-xl p-6 transition-all flex flex-col ${
+                  className={`rounded-xl p-6 transition-all flex flex-col reveal reveal-d${i + 1} ${
                     t.highlight
                       ? 'bg-primary text-white border-2 border-primary shadow-lg lg:scale-105'
                       : 'bg-white border border-gray-200 hover:border-primary-300'
