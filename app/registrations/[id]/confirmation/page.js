@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { QRCodeCanvas } from 'qrcode.react'
+import { googleCalendarUrl, outlookCalendarUrl } from '@/lib/calendar'
 
 export default function RegistrationConfirmationPage() {
   const params = useParams()
@@ -248,6 +249,47 @@ export default function RegistrationConfirmationPage() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Add to Calendar — only show for confirmed registrations with an event */}
+        {event && registration.status !== 'pending' && (
+          <div className="card p-6 mb-6 print:hidden">
+            <h2 className="text-lg font-semibold text-gray-900 mb-3">Add to Calendar</h2>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={googleCalendarUrl(event)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline flex items-center gap-2 text-sm"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.5 3h-1.5V1.5A.5.5 0 0 0 17.5 1h-1a.5.5 0 0 0-.5.5V3H8V1.5A.5.5 0 0 0 7.5 1h-1a.5.5 0 0 0-.5.5V3H4.5A2.5 2.5 0 0 0 2 5.5v15A2.5 2.5 0 0 0 4.5 23h15a2.5 2.5 0 0 0 2.5-2.5v-15A2.5 2.5 0 0 0 19.5 3zM20 20.5a.5.5 0 0 1-.5.5h-15a.5.5 0 0 1-.5-.5V9h16v11.5z"/>
+                </svg>
+                Google Calendar
+              </a>
+              <a
+                href={outlookCalendarUrl(event)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline flex items-center gap-2 text-sm"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.5 3h-1.5V1.5A.5.5 0 0 0 17.5 1h-1a.5.5 0 0 0-.5.5V3H8V1.5A.5.5 0 0 0 7.5 1h-1a.5.5 0 0 0-.5.5V3H4.5A2.5 2.5 0 0 0 2 5.5v15A2.5 2.5 0 0 0 4.5 23h15a2.5 2.5 0 0 0 2.5-2.5v-15A2.5 2.5 0 0 0 19.5 3zM20 20.5a.5.5 0 0 1-.5.5h-15a.5.5 0 0 1-.5-.5V9h16v11.5z"/>
+                </svg>
+                Outlook
+              </a>
+              <a
+                href={`/api/calendar/${registration.id}`}
+                download
+                className="btn-outline flex items-center gap-2 text-sm"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Download .ics
+              </a>
             </div>
           </div>
         )}
