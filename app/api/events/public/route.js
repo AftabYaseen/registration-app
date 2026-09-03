@@ -43,6 +43,7 @@ export async function GET(request) {
         max_attendees, created_by
       `)
       .eq('approval_status', 'approved')
+      .neq('status', 'cancelled')
       .order('start_date', { ascending: true })
 
     if (upcoming) {

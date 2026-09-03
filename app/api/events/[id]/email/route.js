@@ -17,8 +17,10 @@ function createAdminClient() {
 // Sends a custom email to all confirmed attendees of the event.
 // Only the event's organizer (or an admin) may call this.
 // Uses Resend batch send (max 100 per call) to minimise API round-trips.
-export async function POST(request, { params }) {
+export async function POST(request, { params: rawParams }) {
   try {
+    const { id } = await rawParams
+
     const serverClient = await createServerClient()
     const { data: { user } } = await serverClient.auth.getUser()
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -38,7 +40,7 @@ export async function POST(request, { params }) {
     const { data: event } = await adminClient
       .from('events')
       .select('id, title, created_by')
-      .eq('id', params.id)
+      .eq('id', id)
       .single()
 
     if (!event) return Response.json({ error: 'Event not found' }, { status: 404 })
@@ -58,7 +60,7 @@ export async function POST(request, { params }) {
     const { data: registrations, error: regsErr } = await adminClient
       .from('registrations')
       .select('id, user_id')
-      .eq('event_id', params.id)
+      .eq('event_id', id)
       .in('status', ['confirmed', 'checked_in'])
 
     if (regsErr) return Response.json({ error: regsErr.message }, { status: 500 })

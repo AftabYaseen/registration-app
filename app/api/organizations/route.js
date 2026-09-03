@@ -1,14 +1,27 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient as createServerClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
 export async function POST(request) {
   try {
-    const { 
-      companyName, 
-      businessType, 
-      logoUrl, 
-      userId 
+    // Verify the caller is authenticated
+    const serverClient = await createServerClient()
+    const { data: { user }, error: userError } = await serverClient.auth.getUser()
+    if (userError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const {
+      companyName,
+      businessType,
+      logoUrl,
+      userId
     } = await request.json()
+
+    // Only allow a user to create an org for themselves
+    if (userId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     // Create a Supabase admin client to bypass RLS
     const supabase = createAdminClient()

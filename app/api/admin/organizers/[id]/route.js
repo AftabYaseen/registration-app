@@ -40,6 +40,13 @@ export async function PATCH(request, { params }) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    // Fetch current email before update so we can compare correctly
+    const { data: existing } = await adminClient
+      .from('user_profiles')
+      .select('email')
+      .eq('id', id)
+      .single()
+
     // Handle different actions
     let updateData = {
       updated_at: new Date().toISOString()
@@ -78,8 +85,8 @@ export async function PATCH(request, { params }) {
       return Response.json({ error: error.message }, { status: 500 })
     }
 
-    // Update auth email if changed
-    if (action === 'edit' && body.email && body.email !== data.email) {
+    // Update auth email if it actually changed
+    if (action === 'edit' && body.email && body.email !== existing?.email) {
       await adminClient.auth.admin.updateUserById(id, {
         email: body.email
       })

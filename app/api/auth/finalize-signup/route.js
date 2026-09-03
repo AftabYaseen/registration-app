@@ -93,7 +93,7 @@ export async function POST(request) {
       company: profileInput.company || (orgInput?.companyName || null),
       job_title: profileInput.job_title || null,
       bio: profileInput.bio || null,
-      role: profileInput.role || 'attendee',
+      role: ['attendee', 'organizer'].includes(profileInput.role) ? profileInput.role : 'attendee',
       organization_id: organization?.id || profileInput.organization_id || null,
       is_organization_owner: profileInput.is_organization_owner || false,
       is_active: true,
@@ -113,7 +113,7 @@ export async function POST(request) {
         email: authData.user.email,
         first_name: profileInput.first_name || null,
         last_name: profileInput.last_name || null,
-        role: profileInput.role || 'attendee',
+        role: ['attendee', 'organizer'].includes(profileInput.role) ? profileInput.role : 'attendee',
         organization_id: organization?.id || null,
         is_organization_owner: profileInput.is_organization_owner || false,
         is_active: true

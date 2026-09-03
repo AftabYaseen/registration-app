@@ -113,7 +113,7 @@ export async function POST(request) {
 
     // Find or create a user account for the walk-in attendee
     let attendeeUserId = null
-    const { data: existingUsers } = await adminClient.auth.admin.listUsers({ perPage: 500 })
+    const { data: existingUsers } = await adminClient.auth.admin.listUsers({ perPage: 1000 })
     const existingUser = existingUsers?.users?.find(u => u.email?.toLowerCase() === email.toLowerCase())
 
     if (existingUser) {

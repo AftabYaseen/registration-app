@@ -11,6 +11,7 @@ export default function AdminOrganizersPage() {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [organizers, setOrganizers] = useState([])
+  const [counts, setCounts] = useState({ pending_approval: 0, approved: 0, rejected: 0, all: 0 })
   const [filter, setFilter] = useState('pending_approval') // pending_approval, approved, rejected, all
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(null)
@@ -32,12 +33,14 @@ export default function AdminOrganizersPage() {
         const currentUser = await getCurrentUser()
         if (!currentUser) {
           router.push('/login')
+          setLoading(false)
           return
         }
 
         const userProfile = await getUserProfile(currentUser.id)
         if (!userProfile || !['admin','super_admin'].includes(userProfile.role)) {
           router.push('/unauthorized')
+          setLoading(false)
           return
         }
 
@@ -90,8 +93,31 @@ export default function AdminOrganizersPage() {
       }
 
       const { data } = await response.json()
-      console.log('Loaded organizers:', data)
       setOrganizers(data || [])
+
+      // Refresh counts from an unfiltered fetch so tab badges are always correct
+      if (currentFilter !== 'all') {
+        fetch('/api/admin/organizers?filter=all', { credentials: 'include' })
+          .then(r => r.json())
+          .then(({ data: all }) => {
+            if (!all) return
+            setCounts({
+              pending_approval: all.filter(o => o.approval_status === 'pending_approval').length,
+              approved: all.filter(o => o.approval_status === 'approved').length,
+              rejected: all.filter(o => o.approval_status === 'rejected').length,
+              all: all.length
+            })
+          })
+          .catch(() => {})
+      } else {
+        const all = data || []
+        setCounts({
+          pending_approval: all.filter(o => o.approval_status === 'pending_approval').length,
+          approved: all.filter(o => o.approval_status === 'approved').length,
+          rejected: all.filter(o => o.approval_status === 'rejected').length,
+          all: all.length
+        })
+      }
     } catch (err) {
       console.error('Exception loading organizers:', err)
       alert(`Exception: ${err.message}`)
@@ -300,10 +326,10 @@ const handleDeleteOrganizer = async (organizerId, organizerEmail) => {
         <div className="bg-white rounded-lg shadow-sm border border-green-100 mb-6 p-4">
           <div className="flex flex-wrap gap-2">
             {[
-              { key: 'pending_approval', label: 'Pending', count: organizers.filter(o => o.approval_status === 'pending_approval').length },
-              { key: 'approved', label: 'Approved', count: organizers.filter(o => o.approval_status === 'approved').length },
-              { key: 'rejected', label: 'Rejected', count: organizers.filter(o => o.approval_status === 'rejected').length },
-              { key: 'all', label: 'All', count: organizers.length }
+              { key: 'pending_approval', label: 'Pending', count: counts.pending_approval },
+              { key: 'approved', label: 'Approved', count: counts.approved },
+              { key: 'rejected', label: 'Rejected', count: counts.rejected },
+              { key: 'all', label: 'All', count: counts.all }
             ].map(filterOption => (
               <button
                 key={filterOption.key}

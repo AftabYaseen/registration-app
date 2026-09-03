@@ -32,12 +32,14 @@ export default function AdminsManagementPage() {
         const currentUser = await getCurrentUser()
         if (!currentUser) {
           router.push('/login')
+          setLoading(false)
           return
         }
 
         const userProfile = await getUserProfile(currentUser.id)
         if (!userProfile || !['admin','super_admin'].includes(userProfile.role)) {
           router.push('/unauthorized')
+          setLoading(false)
           return
         }
 

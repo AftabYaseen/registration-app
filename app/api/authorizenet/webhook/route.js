@@ -95,6 +95,21 @@ export async function POST(request) {
   try {
     const body = await request.text()
 
+    // Verify Authorize.net signature header (X-Anet-Signature: sha512=<hex>)
+    // Only enforced when AUTHORIZENET_SIGNATURE_KEY is configured.
+    const sigKey = process.env.AUTHORIZENET_SIGNATURE_KEY
+    if (sigKey) {
+      const sigHeader = request.headers.get('X-Anet-Signature') || ''
+      const sigHex = sigHeader.startsWith('sha512=') ? sigHeader.slice(7) : ''
+      const expected = createHmac('sha512', sigKey).update(body).digest('hex').toUpperCase()
+      const actual   = sigHex.toUpperCase()
+      if (!sigHex || actual.length !== expected.length ||
+          !timingSafeEqual(Buffer.from(actual), Buffer.from(expected))) {
+        console.warn('[authorizenet] POST webhook signature mismatch — ignoring')
+        return Response.json({ received: true })
+      }
+    }
+
     // Authorize.net sends form-encoded data for Silent Post
     const params = new URLSearchParams(body)
     const responseCode = params.get('x_response_code')

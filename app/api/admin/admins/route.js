@@ -36,11 +36,11 @@ export async function GET(request) {
       return Response.json({ error: 'Forbidden - Admin access required' }, { status: 403 })
     }
 
-    // Get all admins
+    // Get all admins and super admins
     const { data, error } = await adminClient
       .from('user_profiles')
       .select('*')
-      .eq('role', 'admin')
+      .in('role', ['admin', 'super_admin'])
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -89,7 +89,7 @@ export async function POST(request) {
     }
 
     // Check if user already exists in auth
-    const { data: existingAuthUser } = await adminClient.auth.admin.listUsers()
+    const { data: existingAuthUser } = await adminClient.auth.admin.listUsers({ perPage: 1000 })
     const userExists = existingAuthUser?.users?.find(u => u.email === email)
     
     if (userExists) {
