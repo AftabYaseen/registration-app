@@ -1,5 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
+﻿import { createClient } from '@supabase/supabase-js'
 import { sendReminderEmail } from '@/lib/email/send'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // GET /api/cron/reminders
 //
@@ -11,14 +12,6 @@ import { sendReminderEmail } from '@/lib/email/send'
 // Protected by CRON_SECRET — Vercel sends this automatically as the
 // Authorization header when invoking cron routes. Set the same value
 // as an environment variable in your Vercel project settings.
-
-function createAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
 
 export const dynamic = 'force-dynamic'
 

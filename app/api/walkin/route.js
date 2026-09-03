@@ -1,15 +1,7 @@
-import { createClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 const STAFF_ROLES = ['admin', 'super_admin', 'organizer', 'staff']
-
-function createAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
 
 function generateConfirmationCode() {
   return Math.random().toString(36).substring(2, 11).toUpperCase()

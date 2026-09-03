@@ -1,6 +1,7 @@
-import { createClient } from '@supabase/supabase-js'
+﻿import { createClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { isAdmin, canCreateEvents } from '@/lib/auth/roles'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // Map incoming fields from the UI to the actual DB schema columns.
 // Column names here MUST match public.events in Supabase exactly —
@@ -68,19 +69,6 @@ function mapPayloadToEventColumns(body, userId, isAdmin) {
   })
 
   return out
-}
-
-function createAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    }
-  )
 }
 
 export async function GET(request) {

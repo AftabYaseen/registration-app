@@ -1,16 +1,8 @@
-import { createClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { sendConfirmationEmail } from '@/lib/email/send'
 import { validateAndComputeDiscount } from '@/lib/discounts'
 import { getOrgStripeAccount } from '@/lib/stripe/connect'
-
-function createAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  )
-}
+import { createAdminClient } from '@/lib/supabase/admin'
 
 function generateConfirmationCode() {
   // Nine-character alphanumeric, uppercase. Collision-resistant enough for
