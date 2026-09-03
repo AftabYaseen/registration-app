@@ -160,6 +160,7 @@ export default function OrganizerEventsPage() {
                     <Link href={`/events/${event.id}/edit`} className="text-blue-600 hover:text-blue-700">Edit</Link>
                     <Link href={`/events/${event.id}/attendees`} className="text-purple-600 hover:text-purple-700">View attendees</Link>
                     <Link href={`/events/${event.id}/discounts`} className="text-amber-700 hover:text-amber-800">Discount codes</Link>
+                    <Link href={`/events/${event.id}/email`} className="text-blue-600 hover:text-blue-700">Email attendees</Link>
                     {event.status === 'draft' && (
                       <button
                         onClick={async () => {
