@@ -51,7 +51,10 @@ export async function GET(request) {
     }
 
     if (search) {
-      query = query.or(`title.ilike.%${search}%,short_description.ilike.%${search}%`)
+      const safeSearch = search.replace(/[%_,()\\.]/g, ' ').trim()
+      if (safeSearch) {
+        query = query.or(`title.ilike.%${safeSearch}%,short_description.ilike.%${safeSearch}%`)
+      }
     }
     if (type === 'virtual')   query = query.eq('is_virtual', true)
     if (type === 'in-person') query = query.eq('is_virtual', false)

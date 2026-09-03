@@ -141,9 +141,12 @@ export async function GET(request) {
         .eq('status', 'published')
     }
 
-    // Apply search filter
+    // Apply search filter — strip PostgREST filter-syntax chars before interpolation
     if (search) {
-      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`)
+      const safeSearch = search.replace(/[%_,()\\.]/g, ' ').trim()
+      if (safeSearch) {
+        query = query.or(`title.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`)
+      }
     }
 
     const { data: events, error: eventsError } = await query

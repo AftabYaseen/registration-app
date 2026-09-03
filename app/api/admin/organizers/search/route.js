@@ -22,7 +22,9 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url)
-    const q = (searchParams.get('q') || '').trim()
+    const rawQ = (searchParams.get('q') || '').trim()
+    // Strip PostgREST filter-syntax special chars before interpolation
+    const q = rawQ.replace(/[%_,()\\.]/g, ' ').trim()
 
     if (q.length < 2) {
       return Response.json({ organizers: [] })
@@ -45,7 +47,7 @@ export async function GET(request) {
 
     if (!profiles || profiles.length === 0) {
       // Also try matching against auth emails
-      const { data: authUsers } = await adminClient.auth.admin.listUsers({ perPage: 500 })
+      const { data: authUsers } = await adminClient.auth.admin.listUsers({ perPage: 1000 })
       const emailMatches = (authUsers?.users || []).filter(u =>
         u.email?.toLowerCase().includes(q.toLowerCase())
       ).map(u => u.id)
@@ -73,7 +75,7 @@ export async function GET(request) {
     }
 
     // Fetch emails for matched profiles
-    const { data: authUsers } = await adminClient.auth.admin.listUsers({ perPage: 500 })
+    const { data: authUsers } = await adminClient.auth.admin.listUsers({ perPage: 1000 })
     const userMap = Object.fromEntries(
       (authUsers?.users || []).map(u => [u.id, u.email])
     )
