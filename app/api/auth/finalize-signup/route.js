@@ -86,7 +86,7 @@ export async function POST(request) {
       job_title: profileInput.job_title || null,
       bio: profileInput.bio || null,
       role: ['attendee', 'organizer'].includes(profileInput.role) ? profileInput.role : 'attendee',
-      organization_id: organization?.id || profileInput.organization_id || null,
+      organization_id: organization?.id || null,
       is_organization_owner: profileInput.is_organization_owner || false,
       is_active: true,
       updated_at: new Date().toISOString()

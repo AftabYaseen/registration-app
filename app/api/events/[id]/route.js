@@ -122,8 +122,10 @@ export async function PATCH(request, { params }) {
     const event = eventResult.data
     const profile = profileResult.data
 
+    const isAdmin = ['admin', 'super_admin'].includes(profile.role)
+
     // Check authorization - organizer can only edit own events, admin can edit all
-    if (!['admin', 'super_admin'].includes(profile.role) && event.created_by !== user.id) {
+    if (!isAdmin && event.created_by !== user.id) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -138,9 +140,13 @@ export async function PATCH(request, { params }) {
       'max_attendees', 'registration_start_date', 'registration_end_date',
       'status', 'featured_image_url', 'banner_image_url',
       'website_url', 'contact_email', 'tags',
-      'approval_status', 'approval_notes',
       'tax_enabled', 'tax_rate', 'tax_label'
     ])
+    // Only admins can set approval fields — strip them from organizer requests
+    if (isAdmin) {
+      allowed.add('approval_status')
+      allowed.add('approval_notes')
+    }
     const aliases = {
       name: 'title',
       venue: 'venue_name',

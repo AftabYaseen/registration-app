@@ -63,6 +63,18 @@ export async function PUT(request) {
     const body = await request.json()
     const { primary_color, secondary_color, accent_color, logo_url, site_name } = body
 
+    // Validate color values to prevent CSS injection via dangerouslySetInnerHTML
+    const hexColor = /^#[0-9a-fA-F]{3,6}$/
+    if (primary_color && !hexColor.test(primary_color)) {
+      return NextResponse.json({ error: 'Invalid primary_color — must be a hex color (e.g. #ff0000)' }, { status: 400 })
+    }
+    if (secondary_color && !hexColor.test(secondary_color)) {
+      return NextResponse.json({ error: 'Invalid secondary_color — must be a hex color (e.g. #ff0000)' }, { status: 400 })
+    }
+    if (accent_color && !hexColor.test(accent_color)) {
+      return NextResponse.json({ error: 'Invalid accent_color — must be a hex color (e.g. #ff0000)' }, { status: 400 })
+    }
+
     // Get existing site settings ID
     const { data: existingSettings } = await supabase
       .from('site_settings')

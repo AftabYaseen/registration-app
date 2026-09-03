@@ -60,8 +60,8 @@ export async function POST(request) {
       .eq('id', user.id)
       .single()
 
-    if (profileError || !profile || !['admin', 'super_admin'].includes(profile.role)) {
-      return Response.json({ error: 'Forbidden - Admin access required' }, { status: 403 })
+    if (profileError || !profile || profile.role !== 'super_admin') {
+      return Response.json({ error: 'Forbidden - Super admin access required' }, { status: 403 })
     }
 
     const body = await request.json()

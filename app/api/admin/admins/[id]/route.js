@@ -26,12 +26,17 @@ export async function PATCH(request, { params }) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Fetch current email before update so we can compare correctly
+    // Fetch current profile to compare email and enforce role hierarchy
     const { data: existing } = await adminClient
       .from('user_profiles')
-      .select('email')
+      .select('email, role')
       .eq('id', id)
       .single()
+
+    // Only super_admin can modify another super_admin
+    if (existing?.role === 'super_admin' && profile.role !== 'super_admin') {
+      return Response.json({ error: 'Forbidden — cannot modify a super admin account' }, { status: 403 })
+    }
 
     // Update profile
     const updateData = {
@@ -98,6 +103,17 @@ export async function DELETE(request, { params }) {
     // Prevent deleting yourself
     if (id === user.id) {
       return Response.json({ error: 'Cannot delete your own account' }, { status: 400 })
+    }
+
+    // Only super_admin can delete another super_admin
+    const { data: targetProfile } = await adminClient
+      .from('user_profiles')
+      .select('role')
+      .eq('id', id)
+      .single()
+
+    if (targetProfile?.role === 'super_admin' && profile.role !== 'super_admin') {
+      return Response.json({ error: 'Forbidden — cannot delete a super admin account' }, { status: 403 })
     }
 
     // Delete profile
