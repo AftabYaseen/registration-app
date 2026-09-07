@@ -11,12 +11,27 @@ import {
   Line,
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
   CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
   Legend
 } from 'recharts'
+
+const ROLE_COLORS = {
+  attendee: '#0EA5E9',
+  organizer: '#F59E0B',
+  admin: '#8B5CF6',
+  super_admin: '#EF4444',
+  speaker: '#10B981',
+  staff: '#6B7280',
+  volunteer: '#EC4899',
+  unknown: '#D1D5DB'
+}
+const PIE_COLORS = ['#0EA5E9', '#F59E0B', '#10B981', '#8B5CF6', '#EF4444', '#6B7280', '#EC4899', '#D1D5DB']
 
 export default function AdminReportsPage() {
   const router = useRouter()
@@ -74,7 +89,7 @@ export default function AdminReportsPage() {
     )
   }
 
-  const { kpis, registrationsOverTime, topByRegistrations, topByRevenue, checkInByEvent } = data
+  const { kpis, registrationsOverTime, topByRegistrations, topByRevenue, checkInByEvent, demographics } = data
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-yellow-50 py-8">
@@ -194,6 +209,128 @@ export default function AdminReportsPage() {
             )}
           </div>
         </div>
+
+        {/* Demographics */}
+        {demographics && (
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Demographic Analytics</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+              {/* Role distribution */}
+              <div className="card p-6">
+                <h3 className="text-base font-semibold text-gray-900 mb-4">Users by Role</h3>
+                {demographics.roleDistribution.length === 0 ? (
+                  <EmptyHint>No users yet.</EmptyHint>
+                ) : (
+                  <>
+                    <div className="w-full h-44">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={demographics.roleDistribution}
+                            dataKey="count"
+                            nameKey="role"
+                            cx="50%"
+                            cy="50%"
+                            outerRadius={70}
+                            label={({ role, percent }) => `${role} ${(percent * 100).toFixed(0)}%`}
+                            labelLine={false}
+                            fontSize={11}
+                          >
+                            {demographics.roleDistribution.map((entry, i) => (
+                              <Cell key={entry.role} fill={ROLE_COLORS[entry.role] || PIE_COLORS[i % PIE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(v, name) => [v, name]} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="mt-2 space-y-1">
+                      {demographics.roleDistribution.map((r, i) => (
+                        <div key={r.role} className="flex justify-between text-xs text-gray-600">
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: ROLE_COLORS[r.role] || PIE_COLORS[i % PIE_COLORS.length] }} />
+                            {r.role}
+                          </span>
+                          <span className="font-medium tabular-nums">{r.count}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Registration status breakdown */}
+              <div className="card p-6">
+                <h3 className="text-base font-semibold text-gray-900 mb-4">Registration Status</h3>
+                {demographics.registrationStatusBreakdown.length === 0 ? (
+                  <EmptyHint>No registrations yet.</EmptyHint>
+                ) : (
+                  <div className="w-full h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={demographics.registrationStatusBreakdown} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                        <XAxis dataKey="status" fontSize={12} stroke="#6b7280" />
+                        <YAxis allowDecimals={false} fontSize={12} stroke="#6b7280" />
+                        <Tooltip />
+                        <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                          {demographics.registrationStatusBreakdown.map((entry, i) => {
+                            const c = entry.status === 'confirmed' ? '#10B981' : entry.status === 'cancelled' ? '#EF4444' : entry.status === 'pending' ? '#F59E0B' : '#6B7280'
+                            return <Cell key={entry.status} fill={c} />
+                          })}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+
+              {/* Paid vs Free */}
+              <div className="card p-6">
+                <h3 className="text-base font-semibold text-gray-900 mb-4">Paid vs Free Registrations</h3>
+                <div className="space-y-4 mt-2">
+                  {demographics.paymentBreakdown.map(p => (
+                    <div key={p.type}>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-medium text-gray-700">{p.type}</span>
+                        <span className="tabular-nums text-gray-600">{p.count} registrations</span>
+                      </div>
+                      {p.revenue > 0 && (
+                        <p className="text-xs text-gray-500 mb-1">{formatCurrency(p.revenue)} revenue</p>
+                      )}
+                      <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.round((p.count / Math.max(...demographics.paymentBreakdown.map(x => x.count), 1)) * 100)}%`,
+                            background: p.type === 'Paid' ? '#0EA5E9' : '#10B981'
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Top companies */}
+            {demographics.topCompanies.length > 0 && (
+              <div className="card p-6">
+                <h3 className="text-base font-semibold text-gray-900 mb-4">Top Companies by Attendee Count</h3>
+                <div className="w-full h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={demographics.topCompanies} layout="vertical" margin={{ left: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                      <XAxis type="number" allowDecimals={false} fontSize={12} stroke="#6b7280" />
+                      <YAxis type="category" dataKey="company" width={130} fontSize={11} stroke="#6b7280" tickFormatter={truncate} />
+                      <Tooltip />
+                      <Bar dataKey="count" name="Attendees" fill="#8B5CF6" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Check-in rate table */}
         <div className="card p-6">

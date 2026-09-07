@@ -24,13 +24,16 @@ export async function GET() {
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
 
     // Pull everything we need in parallel
-    const [eventsRes, regsRes] = await Promise.all([
+    const [eventsRes, regsRes, profilesRes] = await Promise.all([
       adminClient
         .from('events')
         .select('id, title, status, start_date, end_date, created_at'),
       adminClient
         .from('registrations')
-        .select('id, event_id, total_amount, quantity, status, checked_in_at, created_at')
+        .select('id, event_id, total_amount, quantity, status, payment_status, checked_in_at, created_at, user_id'),
+      adminClient
+        .from('user_profiles')
+        .select('id, role, company')
     ])
 
     if (eventsRes.error) {
@@ -44,6 +47,7 @@ export async function GET() {
 
     const events = eventsRes.data || []
     const regs = regsRes.data || []
+    const profiles = profilesRes.data || []
 
     const eventById = Object.fromEntries(events.map(e => [e.id, e]))
 
@@ -126,6 +130,52 @@ export async function GET() {
       .sort((a, b) => b.rate - a.rate)
       .slice(0, 10)
 
+    // ---------- Demographics ----------
+    // Role distribution (all registered profiles)
+    const roleCounts = {}
+    for (const p of profiles) {
+      const r = p.role || 'unknown'
+      roleCounts[r] = (roleCounts[r] || 0) + 1
+    }
+    const roleDistribution = Object.entries(roleCounts)
+      .map(([role, count]) => ({ role, count }))
+      .sort((a, b) => b.count - a.count)
+
+    // Registration status breakdown
+    const statusCounts = { confirmed: 0, pending: 0, cancelled: 0, other: 0 }
+    for (const r of regs) {
+      const s = r.status
+      if (s === 'confirmed') statusCounts.confirmed++
+      else if (s === 'pending') statusCounts.pending++
+      else if (s === 'cancelled') statusCounts.cancelled++
+      else statusCounts.other++
+    }
+    const registrationStatusBreakdown = Object.entries(statusCounts)
+      .filter(([, v]) => v > 0)
+      .map(([status, count]) => ({ status, count }))
+
+    // Payment breakdown: free vs paid
+    const paidRegs = nonCancelled.filter(r => r.total_amount > 0)
+    const freeRegs = nonCancelled.filter(r => !r.total_amount || r.total_amount === 0)
+    const paymentBreakdown = [
+      { type: 'Paid', count: paidRegs.length, revenue: paidRegs.reduce((s, r) => s + (Number(r.total_amount) || 0), 0) },
+      { type: 'Free', count: freeRegs.length, revenue: 0 }
+    ]
+
+    // Top companies by attendee count (from registrant profiles)
+    const regUserIds = new Set(regs.filter(r => r.status !== 'cancelled').map(r => r.user_id))
+    const companyCounts = {}
+    for (const p of profiles) {
+      if (!regUserIds.has(p.id)) continue
+      const c = (p.company || '').trim()
+      if (!c) continue
+      companyCounts[c] = (companyCounts[c] || 0) + 1
+    }
+    const topCompanies = Object.entries(companyCounts)
+      .map(([company, count]) => ({ company, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10)
+
     return Response.json({
       kpis: {
         totalEvents: events.length,
@@ -140,6 +190,12 @@ export async function GET() {
       topByRegistrations,
       topByRevenue,
       checkInByEvent,
+      demographics: {
+        roleDistribution,
+        registrationStatusBreakdown,
+        paymentBreakdown,
+        topCompanies
+      },
       generatedAt: now.toISOString()
     })
   } catch (err) {
