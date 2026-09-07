@@ -641,10 +641,11 @@ function RegistrationPanel({
   handleRegister, registering, registerLabel,
   isEventPast, isRegistrationOpen, user
 }) {
+  const router = useRouter()
   const [waitlistStatus, setWaitlistStatus] = useState({}) // { [ticketTypeId]: 'idle' | 'joining' | 'joined' | 'error' }
 
   const joinWaitlist = async (ticketTypeId) => {
-    if (!user) { window.location.href = `/login?redirectTo=${encodeURIComponent(window.location.pathname)}`; return }
+    if (!user) { router.push(`/login?redirectTo=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '')}`); return }
     setWaitlistStatus(s => ({ ...s, [ticketTypeId]: 'joining' }))
     try {
       const res = await fetch(`/api/events/${event.id}/waitlist`, {

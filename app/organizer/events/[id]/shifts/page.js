@@ -37,7 +37,8 @@ export default function OrganizerShiftsPage({ params }) {
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [eventId])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { Promise.resolve().then(() => load()) }, [eventId])
 
   async function handleAdd(e) {
     e.preventDefault()
