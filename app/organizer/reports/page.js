@@ -172,6 +172,12 @@ export default function OrganizerReportsPage() {
                           >
                             Form Builder
                           </Link>
+                          <Link
+                            href={`/organizer/events/${ev.id}/resources`}
+                            className="text-xs text-gray-500 font-semibold hover:text-gray-800"
+                          >
+                            Resources
+                          </Link>
                         </div>
                       </td>
                     </tr>

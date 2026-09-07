@@ -38,5 +38,16 @@ export async function GET() {
     return Response.json({ error: error.message }, { status: 500 })
   }
 
-  return Response.json({ speakers: speakers || [] })
+  // Attach sessions where this speaker is listed in speaker_ids
+  const enriched = await Promise.all((speakers || []).map(async (sp) => {
+    const { data: sessions } = await adminClient
+      .from('event_sessions')
+      .select('id, title, session_type, starts_at, ends_at, location, description')
+      .eq('event_id', sp.event_id)
+      .contains('speaker_ids', [user.id])
+      .order('starts_at')
+    return { ...sp, sessions: sessions || [] }
+  }))
+
+  return Response.json({ speakers: enriched })
 }

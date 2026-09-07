@@ -166,6 +166,44 @@ export default function SpeakerPortalPage() {
                   </span>
                 </div>
 
+                {/* Assigned sessions */}
+                {sp.sessions && sp.sessions.length > 0 && (
+                  <div className="mb-5 pb-4 border-b border-gray-200">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3">Your Assigned Sessions</h3>
+                    <div className="space-y-2">
+                      {sp.sessions.map((sess) => {
+                        const start = new Date(sess.starts_at)
+                        const end = new Date(sess.ends_at)
+                        const dur = Math.round((end - start) / 60000)
+                        const typeColors = {
+                          talk: 'bg-blue-100 text-blue-700',
+                          workshop: 'bg-purple-100 text-purple-700',
+                          panel: 'bg-green-100 text-green-700',
+                          keynote: 'bg-yellow-100 text-yellow-800',
+                          break: 'bg-gray-100 text-gray-600',
+                          other: 'bg-gray-100 text-gray-600',
+                        }
+                        return (
+                          <div key={sess.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize flex-shrink-0 mt-0.5 ${typeColors[sess.session_type] || typeColors.other}`}>
+                              {sess.session_type}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-gray-900">{sess.title}</p>
+                              <p className="text-xs text-gray-500 mt-0.5">
+                                {start.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                {' · '}{dur} min
+                                {sess.location && ` · ${sess.location}`}
+                              </p>
+                              {sess.description && <p className="text-xs text-gray-400 mt-1 line-clamp-2">{sess.description}</p>}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {editing === sp.id ? (
                   <div className="space-y-4">
                     <Input

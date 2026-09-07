@@ -11,6 +11,7 @@ export default function StaffPortalPage() {
   const [loading, setLoading] = useState(true)
   const [assignments, setAssignments] = useState([])
   const [duties, setDuties] = useState([])
+  const [resources, setResources] = useState([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -26,9 +27,10 @@ export default function StaffPortalPage() {
           router.push('/unauthorized')
           return
         }
-        const [res, dutiesRes] = await Promise.all([
+        const [res, dutiesRes, resourcesRes] = await Promise.all([
           fetch('/api/staff/me', { credentials: 'include' }),
-          fetch('/api/staff/duties', { credentials: 'include' })
+          fetch('/api/staff/duties', { credentials: 'include' }),
+          fetch('/api/staff/resources', { credentials: 'include' })
         ])
         const body = await res.json()
         if (!res.ok) {
@@ -39,6 +41,10 @@ export default function StaffPortalPage() {
         if (dutiesRes.ok) {
           const dutiesData = await dutiesRes.json()
           setDuties(dutiesData.duties || [])
+        }
+        if (resourcesRes.ok) {
+          const resourcesData = await resourcesRes.json()
+          setResources(resourcesData.resources || [])
         }
       } catch (err) {
         console.error(err)
@@ -73,6 +79,35 @@ export default function StaffPortalPage() {
         {error && (
           <div className="card p-4 mb-6 border-l-4 border-red-400 bg-red-50">
             <p className="text-sm text-red-800">{error}</p>
+          </div>
+        )}
+
+        {/* Training resources from organizers */}
+        {resources.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-gray-900 mb-3">Training & Resources</h2>
+            <div className="space-y-2">
+              {resources.map(r => {
+                const typeIcons = { document: '📄', video: '🎬', link: '🔗', note: '📝', policy: '📋', schedule: '📅' }
+                const icon = typeIcons[r.resource_type] || '📄'
+                return (
+                  <div key={r.id} className="card p-4 flex items-start gap-3">
+                    <span className="text-lg flex-shrink-0">{icon}</span>
+                    <div className="flex-1 min-w-0">
+                      {r.url ? (
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline">
+                          {r.title}
+                        </a>
+                      ) : (
+                        <p className="text-sm font-medium text-gray-900">{r.title}</p>
+                      )}
+                      {r.description && <p className="text-xs text-gray-500 mt-0.5 whitespace-pre-wrap">{r.description}</p>}
+                      {r.event && <p className="text-xs text-gray-400 mt-0.5">{r.event.title}</p>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         )}
 
