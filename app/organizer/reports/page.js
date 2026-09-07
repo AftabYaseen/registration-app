@@ -160,6 +160,12 @@ export default function OrganizerReportsPage() {
                           >
                             Staff Duties
                           </Link>
+                          <Link
+                            href={`/organizer/events/${ev.id}/schedule`}
+                            className="text-xs text-gray-500 font-semibold hover:text-gray-800"
+                          >
+                            Schedule
+                          </Link>
                         </div>
                       </td>
                     </tr>

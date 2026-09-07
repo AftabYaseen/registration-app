@@ -86,6 +86,9 @@ export default function EventDetailsPage() {
     emergency_contact_phone: ''
   })
 
+  // Sessions / schedule
+  const [sessions, setSessions] = useState([])
+
   // Add-ons
   const [addons, setAddons] = useState([])
   const [selectedAddons, setSelectedAddons] = useState({})
@@ -139,6 +142,15 @@ export default function EventDetailsPage() {
           if (addonsRes.ok) {
             const addonsData = await addonsRes.json()
             setAddons(addonsData.addons || [])
+          }
+        } catch {}
+
+        // Load sessions / agenda (non-fatal)
+        try {
+          const sessRes = await fetch(`/api/events/${params.id}/sessions`)
+          if (sessRes.ok) {
+            const sessData = await sessRes.json()
+            setSessions(sessData.sessions || [])
           }
         } catch {}
       } catch (err) {
@@ -443,6 +455,51 @@ export default function EventDetailsPage() {
                 <h2 className="text-base font-semibold text-gray-900 mb-4">About This Event</h2>
                 <div className="prose prose-sm max-w-none text-gray-700 whitespace-pre-wrap leading-relaxed">
                   {event.description}
+                </div>
+              </div>
+            )}
+
+            {/* Schedule / Sessions */}
+            {sessions.length > 0 && (
+              <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                <h2 className="text-base font-semibold text-gray-900 mb-4">Schedule</h2>
+                <div className="space-y-3">
+                  {sessions.map(s => {
+                    const start = s.starts_at ? new Date(s.starts_at) : null
+                    const end = s.ends_at ? new Date(s.ends_at) : null
+                    const mins = start && end ? Math.round((end - start) / 60000) : null
+                    const dur = mins ? (mins < 60 ? `${mins}m` : `${Math.floor(mins/60)}h${mins%60 ? ` ${mins%60}m` : ''}`) : null
+                    const typeColors = {
+                      talk: 'bg-blue-50 text-blue-700',
+                      workshop: 'bg-purple-50 text-purple-700',
+                      panel: 'bg-teal-50 text-teal-700',
+                      keynote: 'bg-yellow-50 text-yellow-800',
+                      break: 'bg-gray-50 text-gray-500',
+                      other: 'bg-gray-50 text-gray-600',
+                    }
+                    return (
+                      <div key={s.id} className="flex gap-4 py-3 border-b border-gray-100 last:border-0">
+                        <div className="w-28 shrink-0 text-right">
+                          {start && (
+                            <p className="text-xs font-medium text-gray-900">
+                              {start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                            </p>
+                          )}
+                          {dur && <p className="text-xs text-gray-400">{dur}</p>}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                            <p className="text-sm font-semibold text-gray-900">{s.title}</p>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColors[s.session_type] || typeColors.other}`}>
+                              {s.session_type}
+                            </span>
+                          </div>
+                          {s.location && <p className="text-xs text-gray-500">📍 {s.location}</p>}
+                          {s.description && <p className="text-xs text-gray-500 mt-0.5">{s.description}</p>}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             )}
