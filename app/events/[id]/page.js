@@ -89,6 +89,10 @@ export default function EventDetailsPage() {
   // Sessions / schedule
   const [sessions, setSessions] = useState([])
 
+  // Custom form fields
+  const [customFields, setCustomFields] = useState([])
+  const [customFieldValues, setCustomFieldValues] = useState({})
+
   // Add-ons
   const [addons, setAddons] = useState([])
   const [selectedAddons, setSelectedAddons] = useState({})
@@ -151,6 +155,15 @@ export default function EventDetailsPage() {
           if (sessRes.ok) {
             const sessData = await sessRes.json()
             setSessions(sessData.sessions || [])
+          }
+        } catch {}
+
+        // Load custom fields (non-fatal)
+        try {
+          const cfRes = await fetch(`/api/events/${params.id}/custom-fields`)
+          if (cfRes.ok) {
+            const cfData = await cfRes.json()
+            setCustomFields(cfData.fields || [])
           }
         } catch {}
       } catch (err) {
@@ -233,6 +246,7 @@ export default function EventDetailsPage() {
               .filter(a => selectedAddons[a.id])
               .map(a => ({ id: a.id, name: a.name, price: a.price }))
           },
+          custom_field_responses: Object.keys(customFieldValues).length > 0 ? customFieldValues : undefined,
           discount_code: discount?.code
         })
       })
@@ -801,6 +815,84 @@ function RegistrationPanel({
                       </div>
                     </div>
                   </details>
+                )}
+
+                {/* Custom fields */}
+                {customFields.length > 0 && (
+                  <div className="border-t border-gray-100 pt-4 space-y-3">
+                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Additional information</p>
+                    {customFields.map(cf => (
+                      <div key={cf.id}>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          {cf.label}
+                          {cf.required && <span className="text-red-500 ml-0.5">*</span>}
+                        </label>
+                        {cf.field_type === 'textarea' ? (
+                          <textarea
+                            value={customFieldValues[cf.field_key] || ''}
+                            onChange={e => setCustomFieldValues(v => ({ ...v, [cf.field_key]: e.target.value }))}
+                            placeholder={cf.placeholder || ''}
+                            rows={3}
+                            required={cf.required}
+                            className="input text-sm w-full"
+                          />
+                        ) : cf.field_type === 'checkbox' ? (
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={!!customFieldValues[cf.field_key]}
+                              onChange={e => setCustomFieldValues(v => ({ ...v, [cf.field_key]: e.target.checked }))}
+                              className="rounded border-gray-300"
+                            />
+                            <span className="text-sm text-gray-700">{cf.placeholder || 'Yes'}</span>
+                          </label>
+                        ) : cf.field_type === 'select' ? (
+                          <select
+                            value={customFieldValues[cf.field_key] || ''}
+                            onChange={e => setCustomFieldValues(v => ({ ...v, [cf.field_key]: e.target.value }))}
+                            required={cf.required}
+                            className="input text-sm w-full"
+                          >
+                            <option value="">Select…</option>
+                            {(cf.options || []).map(opt => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        ) : cf.field_type === 'multiselect' ? (
+                          <div className="flex flex-wrap gap-2">
+                            {(cf.options || []).map(opt => {
+                              const selected = (customFieldValues[cf.field_key] || []).includes(opt)
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  onClick={() => {
+                                    const cur = customFieldValues[cf.field_key] || []
+                                    setCustomFieldValues(v => ({
+                                      ...v,
+                                      [cf.field_key]: selected ? cur.filter(o => o !== opt) : [...cur, opt]
+                                    }))
+                                  }}
+                                  className={`px-3 py-1 rounded-full text-xs border transition-colors ${selected ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700 border-gray-300 hover:border-primary'}`}
+                                >
+                                  {opt}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        ) : (
+                          <input
+                            type={cf.field_type === 'email' ? 'email' : cf.field_type === 'phone' ? 'tel' : cf.field_type === 'number' ? 'number' : cf.field_type === 'date' ? 'date' : 'text'}
+                            value={customFieldValues[cf.field_key] || ''}
+                            onChange={e => setCustomFieldValues(v => ({ ...v, [cf.field_key]: e.target.value }))}
+                            placeholder={cf.placeholder || ''}
+                            required={cf.required}
+                            className="input text-sm w-full"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
 
                 {/* Add-ons */}

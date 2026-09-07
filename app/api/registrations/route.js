@@ -27,6 +27,7 @@ export async function POST(request) {
     const eventId = body.event_id
     const items = Array.isArray(body.items) ? body.items : []
     const attendeeInfo = body.attendee_info || {}
+    const customFieldResponses = (body.custom_field_responses && typeof body.custom_field_responses === 'object') ? body.custom_field_responses : null
     const discountCodeInput = (body.discount_code || '').trim()
 
     if (!eventId) return Response.json({ error: 'Missing event_id' }, { status: 400 })
@@ -266,7 +267,8 @@ export async function POST(request) {
         emergency_contact_name: emergencyName,
         emergency_contact_phone: emergencyPhone,
         discount_code: discountResult ? discountResult.codeRow.code : null,
-        discount_amount: itemDiscount > 0 ? itemDiscount : null
+        discount_amount: itemDiscount > 0 ? itemDiscount : null,
+        custom_field_responses: customFieldResponses || {}
       }
     })
 

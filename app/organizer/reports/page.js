@@ -166,6 +166,12 @@ export default function OrganizerReportsPage() {
                           >
                             Schedule
                           </Link>
+                          <Link
+                            href={`/organizer/events/${ev.id}/form-builder`}
+                            className="text-xs text-gray-500 font-semibold hover:text-gray-800"
+                          >
+                            Form Builder
+                          </Link>
                         </div>
                       </td>
                     </tr>
