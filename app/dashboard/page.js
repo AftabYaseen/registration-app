@@ -56,7 +56,7 @@ function PendingApprovalScreen({ profile, status }) {
             <p className="font-medium mb-1">What happens next?</p>
             <ul className="space-y-1 text-blue-700">
               <li>• Our team reviews your application</li>
-              <li>• You'll receive an email once approved</li>
+              <li>• You&apos;ll receive an email once approved</li>
               <li>• You can then start creating events</li>
             </ul>
           </div>

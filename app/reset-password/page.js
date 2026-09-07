@@ -25,9 +25,12 @@ export default function ResetPasswordPage() {
     })
 
     // If the URL has no hash (user navigated here directly), show an error.
+    // Deferred to avoid calling setState synchronously within the effect body.
     if (!window.location.hash.includes('access_token')) {
-      setStatus('expired')
-      setMessage('This link is missing or has expired. Request a new password-reset email.')
+      setTimeout(() => {
+        setStatus('expired')
+        setMessage('This link is missing or has expired. Request a new password-reset email.')
+      }, 0)
     }
 
     return () => subscription.unsubscribe()
