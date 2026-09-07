@@ -143,9 +143,18 @@ export default function OrganizerReportsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right font-semibold text-green-700">{fmtMoney(ev.revenue)}</td>
                       <td className="px-5 py-3.5 text-right">
-                        <Link href={`/events/${ev.id}/attendees`} className="text-xs text-primary font-semibold hover:underline">
-                          View Attendees
-                        </Link>
+                        <div className="flex items-center justify-end gap-3">
+                          <Link href={`/events/${ev.id}/attendees`} className="text-xs text-primary font-semibold hover:underline">
+                            View
+                          </Link>
+                          <a
+                            href={`/api/organizer/events/${ev.id}/attendees/export`}
+                            download
+                            className="text-xs text-gray-500 font-semibold hover:text-gray-800"
+                          >
+                            Export CSV
+                          </a>
+                        </div>
                       </td>
                     </tr>
                   ))}
