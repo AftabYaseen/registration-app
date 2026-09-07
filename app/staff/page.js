@@ -12,7 +12,40 @@ export default function StaffPortalPage() {
   const [assignments, setAssignments] = useState([])
   const [duties, setDuties] = useState([])
   const [resources, setResources] = useState([])
+  const [openShifts, setOpenShifts] = useState([])
+  const [claimingId, setClaimingId] = useState(null)
   const [error, setError] = useState('')
+
+  async function loadShifts() {
+    const res = await fetch('/api/staff/shifts', { credentials: 'include' })
+    if (res.ok) {
+      const { shifts } = await res.json()
+      setOpenShifts(shifts || [])
+    }
+  }
+
+  async function handleClaim(shiftId) {
+    setClaimingId(shiftId)
+    const res = await fetch('/api/staff/shifts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ shift_id: shiftId }),
+    })
+    await loadShifts()
+    setClaimingId(null)
+    if (!res.ok) {
+      const { error: msg } = await res.json().catch(() => ({}))
+      setError(msg || 'Could not claim shift')
+    }
+  }
+
+  async function handleUnclaim(shiftId) {
+    setClaimingId(shiftId)
+    await fetch(`/api/staff/shifts?shift_id=${shiftId}`, { method: 'DELETE', credentials: 'include' })
+    await loadShifts()
+    setClaimingId(null)
+  }
 
   useEffect(() => {
     (async () => {
@@ -27,10 +60,11 @@ export default function StaffPortalPage() {
           router.push('/unauthorized')
           return
         }
-        const [res, dutiesRes, resourcesRes] = await Promise.all([
+        const [res, dutiesRes, resourcesRes, shiftsRes] = await Promise.all([
           fetch('/api/staff/me', { credentials: 'include' }),
           fetch('/api/staff/duties', { credentials: 'include' }),
-          fetch('/api/staff/resources', { credentials: 'include' })
+          fetch('/api/staff/resources', { credentials: 'include' }),
+          fetch('/api/staff/shifts', { credentials: 'include' }),
         ])
         const body = await res.json()
         if (!res.ok) {
@@ -45,6 +79,10 @@ export default function StaffPortalPage() {
         if (resourcesRes.ok) {
           const resourcesData = await resourcesRes.json()
           setResources(resourcesData.resources || [])
+        }
+        if (shiftsRes.ok) {
+          const { shifts } = await shiftsRes.json()
+          setOpenShifts(shifts || [])
         }
       } catch (err) {
         console.error(err)
@@ -142,6 +180,69 @@ export default function StaffPortalPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Open shifts staff can sign up for */}
+        {openShifts.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-gray-900 mb-3">Available Shifts — Sign Up</h2>
+            <div className="space-y-3">
+              {openShifts.map(shift => {
+                const isClaiming = claimingId === shift.id
+                const hasClaimed = !!shift.my_claim
+                return (
+                  <div key={shift.id} className={`card p-4 flex items-start gap-4 ${hasClaimed ? 'border-primary/40 bg-primary/5' : ''}`}>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                        <span className="font-semibold text-gray-900 text-sm">{shift.shift_name}</span>
+                        {shift.events?.title && (
+                          <span className="text-xs text-gray-400">{shift.events.title}</span>
+                        )}
+                        <span className={`text-xs font-medium px-1.5 py-0.5 rounded border ${
+                          shift.is_full && !hasClaimed
+                            ? 'bg-red-50 text-red-600 border-red-200'
+                            : 'bg-gray-100 text-gray-600 border-gray-200'
+                        }`}>
+                          {shift.claimed_count}/{shift.max_volunteers} filled
+                        </span>
+                        {hasClaimed && (
+                          <span className="text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
+                            You&apos;re signed up ✓
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500 flex flex-wrap gap-x-3 gap-y-0.5">
+                        {shift.shift_start && (
+                          <span>🕐 {new Date(shift.shift_start).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                        )}
+                        {shift.location && <span>📍 {shift.location}</span>}
+                        {shift.notes && <span className="italic text-gray-400">{shift.notes}</span>}
+                      </div>
+                    </div>
+                    <div className="flex-shrink-0">
+                      {hasClaimed ? (
+                        <button
+                          onClick={() => handleUnclaim(shift.id)}
+                          disabled={isClaiming}
+                          className="text-xs px-3 py-1.5 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                        >
+                          {isClaiming ? '…' : 'Withdraw'}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleClaim(shift.id)}
+                          disabled={isClaiming || shift.is_full}
+                          className="text-xs px-3 py-1.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-40"
+                        >
+                          {isClaiming ? '…' : shift.is_full ? 'Full' : 'Sign Up'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}

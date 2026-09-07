@@ -178,6 +178,12 @@ export default function OrganizerReportsPage() {
                           >
                             Resources
                           </Link>
+                          <Link
+                            href={`/organizer/events/${ev.id}/shifts`}
+                            className="text-xs text-gray-500 font-semibold hover:text-gray-800"
+                          >
+                            Open Shifts
+                          </Link>
                         </div>
                       </td>
                     </tr>
