@@ -570,6 +570,23 @@ function RegistrationPanel({
   handleRegister, registering, registerLabel,
   isEventPast, isRegistrationOpen, user
 }) {
+  const [waitlistStatus, setWaitlistStatus] = useState({}) // { [ticketTypeId]: 'idle' | 'joining' | 'joined' | 'error' }
+
+  const joinWaitlist = async (ticketTypeId) => {
+    if (!user) { window.location.href = `/login?redirectTo=${encodeURIComponent(window.location.pathname)}`; return }
+    setWaitlistStatus(s => ({ ...s, [ticketTypeId]: 'joining' }))
+    try {
+      const res = await fetch(`/api/events/${event.id}/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ ticket_type_id: ticketTypeId, quantity: 1 })
+      })
+      setWaitlistStatus(s => ({ ...s, [ticketTypeId]: res.ok ? 'joined' : 'error' }))
+    } catch {
+      setWaitlistStatus(s => ({ ...s, [ticketTypeId]: 'error' }))
+    }
+  }
   const formatDate = (d, opts = {}) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', ...opts })
 
   return (
@@ -637,7 +654,20 @@ function RegistrationPanel({
                     )}
 
                     {soldOut ? (
-                      <p className="text-xs font-semibold text-red-500">Sold out</p>
+                      <div className="mt-2">
+                        {waitlistStatus[t.id] === 'joined' ? (
+                          <p className="text-xs font-semibold text-green-600">✓ You&apos;re on the waitlist</p>
+                        ) : (
+                          <button
+                            onClick={() => joinWaitlist(t.id)}
+                            disabled={waitlistStatus[t.id] === 'joining'}
+                            className="text-xs font-semibold text-amber-600 border border-amber-300 rounded-lg px-3 py-1.5 hover:bg-amber-50 transition-colors disabled:opacity-50"
+                          >
+                            {waitlistStatus[t.id] === 'joining' ? 'Joining…' : waitlistStatus[t.id] === 'error' ? 'Try again' : 'Join waitlist'}
+                          </button>
+                        )}
+                        <p className="text-xs text-red-500 font-medium mt-1">Sold out</p>
+                      </div>
                     ) : (
                       <div className="flex items-center gap-3">
                         <button
