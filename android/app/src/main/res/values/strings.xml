@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">At The Roc</string>
+    <string name="title_activity_main">At The Roc</string>
+    <string name="package_name">com.athroc.app</string>
+    <string name="custom_url_scheme">com.athroc.app</string>
+</resources>

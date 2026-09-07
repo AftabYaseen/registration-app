@@ -1,0 +1,14 @@
+{
+  "appId": "com.athroc.app",
+  "appName": "At The Roc",
+  "webDir": "public",
+  "server": {
+    "url": "https://at-the-roc.opalquality.com",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
