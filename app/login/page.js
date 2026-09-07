@@ -217,7 +217,7 @@ function LoginForm() {
         <form className="bg-white rounded-2xl shadow-xl p-7 border border-gray-100" onSubmit={handleSubmit}>
           {/* Error Alert */}
           {error && (
-            <div className="mb-6 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+            <div role="alert" aria-live="assertive" className="mb-6 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
               <p>{error}</p>
               {expiredLink && (
                 <div className="mt-2 flex flex-col gap-2">
@@ -278,7 +278,8 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
               >
                 {showPassword ? (
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

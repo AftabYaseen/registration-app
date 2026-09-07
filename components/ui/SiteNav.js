@@ -31,11 +31,12 @@ export default function SiteNav({ user }) {
             <span className="text-xl font-bold text-gray-900">At The Roc</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7">
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7">
             {NAV_LINKS.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
+                aria-current={pathname === href ? 'page' : undefined}
                 className={`text-sm font-medium transition-colors ${
                   pathname === href
                     ? 'text-primary'

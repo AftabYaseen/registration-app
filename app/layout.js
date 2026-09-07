@@ -42,6 +42,13 @@ export default async function RootLayout({ children }) {
         )}
       </head>
       <body className={`${inter.className} antialiased`}>
+        {/* Skip-to-content link for keyboard/screen-reader users */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-white focus:text-primary focus:font-semibold focus:rounded-lg focus:shadow-lg focus:border focus:border-primary focus:outline-none"
+        >
+          Skip to main content
+        </a>
         <ColorProvider initial={settings}>
           {children}
           <CookieConsent />

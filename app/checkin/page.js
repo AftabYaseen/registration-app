@@ -288,7 +288,7 @@ export default function CheckinPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-yellow-50 py-8">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main id="main-content" className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Check-in</h1>
@@ -404,6 +404,7 @@ export default function CheckinPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 placeholder="Confirmation code"
+                aria-label="Enter confirmation code"
                 className="input flex-1 font-mono tracking-wider"
                 autoFocus
                 autoComplete="off"
@@ -439,7 +440,7 @@ export default function CheckinPage() {
             <p className="text-sm text-gray-500 mb-4">Register a new attendee on-site. They will be checked in immediately.</p>
 
             {walkinResult?.ok && (
-              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-xl">
+              <div role="status" aria-live="polite" className="mb-4 p-4 bg-green-50 border border-green-200 rounded-xl">
                 <p className="text-sm font-semibold text-green-800">
                   ✓ Registered &amp; checked in: <strong>{walkinResult.data.attendee_name}</strong>
                 </p>
@@ -550,12 +551,12 @@ export default function CheckinPage() {
 
         {/* Error / success banners */}
         {mode !== 'walkin' && error && (
-          <div className="card p-4 mb-6 border-l-4 border-red-400 bg-red-50">
+          <div role="alert" aria-live="assertive" className="card p-4 mb-6 border-l-4 border-red-400 bg-red-50">
             <p className="text-sm text-red-800">{error}</p>
           </div>
         )}
         {mode !== 'walkin' && success && (
-          <div className="card p-4 mb-6 border-l-4 border-green-400 bg-green-50">
+          <div role="status" aria-live="polite" className="card p-4 mb-6 border-l-4 border-green-400 bg-green-50">
             <p className="text-sm text-green-800 font-medium">{success}</p>
           </div>
         )}
@@ -647,7 +648,7 @@ export default function CheckinPage() {
             )}
           </div>
         )}
-      </div>
+      </main>
     </div>
   )
 }
