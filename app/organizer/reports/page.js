@@ -154,6 +154,12 @@ export default function OrganizerReportsPage() {
                           >
                             Export CSV
                           </a>
+                          <Link
+                            href={`/organizer/events/${ev.id}/duties`}
+                            className="text-xs text-gray-500 font-semibold hover:text-gray-800"
+                          >
+                            Staff Duties
+                          </Link>
                         </div>
                       </td>
                     </tr>

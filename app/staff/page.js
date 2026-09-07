@@ -10,6 +10,7 @@ export default function StaffPortalPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [assignments, setAssignments] = useState([])
+  const [duties, setDuties] = useState([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -21,16 +22,23 @@ export default function StaffPortalPage() {
           return
         }
         const profile = await getUserProfile(user.id)
-        if (!profile || !['staff', 'admin', 'super_admin'].includes(profile.role)) {
+        if (!profile || !['staff', 'volunteer', 'admin', 'super_admin'].includes(profile.role)) {
           router.push('/unauthorized')
           return
         }
-        const res = await fetch('/api/staff/me', { credentials: 'include' })
+        const [res, dutiesRes] = await Promise.all([
+          fetch('/api/staff/me', { credentials: 'include' }),
+          fetch('/api/staff/duties', { credentials: 'include' })
+        ])
         const body = await res.json()
         if (!res.ok) {
           setError(body.error || 'Could not load assignments')
         } else {
           setAssignments(body.assignments || [])
+        }
+        if (dutiesRes.ok) {
+          const dutiesData = await dutiesRes.json()
+          setDuties(dutiesData.duties || [])
         }
       } catch (err) {
         console.error(err)
@@ -65,6 +73,41 @@ export default function StaffPortalPage() {
         {error && (
           <div className="card p-4 mb-6 border-l-4 border-red-400 bg-red-50">
             <p className="text-sm text-red-800">{error}</p>
+          </div>
+        )}
+
+        {/* Duty assignments from organizers */}
+        {duties.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-gray-900 mb-3">Your Assigned Duties</h2>
+            <div className="space-y-3">
+              {duties.map(d => (
+                <div key={d.id} className="card p-4 flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm">{d.duty_name}</p>
+                    {d.event && (
+                      <p className="text-xs text-gray-500 mt-0.5">{d.event.title}</p>
+                    )}
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-1.5">
+                      {(d.shift_start || d.shift_end) && (
+                        <p className="text-xs text-gray-600">
+                          🕐 {d.shift_start ? new Date(d.shift_start).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'TBD'}
+                          {' → '}
+                          {d.shift_end ? new Date(d.shift_end).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'TBD'}
+                        </p>
+                      )}
+                      {d.location && <p className="text-xs text-gray-600">📍 {d.location}</p>}
+                      {d.notes && <p className="text-xs text-gray-400 italic">{d.notes}</p>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

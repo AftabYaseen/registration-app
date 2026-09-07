@@ -23,8 +23,8 @@ async function getAuthenticatedOrganizer() {
   return { user, profile }
 }
 
-// GET — list this organizer's events (for the event picker)
-export async function GET() {
+// GET — list this organizer's events; if ?event_id= provided also return ticket_types for that event
+export async function GET(request) {
   const { user, profile } = await getAuthenticatedOrganizer()
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   if (!['organizer', 'admin', 'super_admin'].includes(profile?.role)) {
@@ -32,6 +32,9 @@ export async function GET() {
   }
 
   const adminClient = createAdminClient()
+  const { searchParams } = new URL(request.url)
+  const eventId = searchParams.get('event_id')
+
   const query = adminClient
     .from('events')
     .select('id, title, start_date, status')
@@ -44,10 +47,27 @@ export async function GET() {
   const { data: events, error } = await query
   if (error) return Response.json({ error: error.message }, { status: 500 })
 
-  return Response.json({ events: events || [] })
+  // If a specific event is selected, return its ticket types for segmentation
+  let ticketTypes = []
+  if (eventId) {
+    // Verify access
+    const owned = (events || []).find(e => e.id === eventId)
+    if (owned || profile.role !== 'organizer') {
+      const { data: tt } = await adminClient
+        .from('ticket_types')
+        .select('id, name')
+        .eq('event_id', eventId)
+        .order('name')
+      ticketTypes = tt || []
+    }
+  }
+
+  return Response.json({ events: events || [], ticket_types: ticketTypes })
 }
 
-// POST — send a broadcast email to all confirmed attendees of an event
+// POST — send a segmented broadcast email to attendees of an event
+// Body: { event_id, subject, message, ticket_type_id?, checkin_filter? }
+// checkin_filter: 'all' | 'checked_in' | 'not_checked_in'
 export async function POST(request) {
   const { user, profile } = await getAuthenticatedOrganizer()
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -56,7 +76,7 @@ export async function POST(request) {
   }
 
   const body = await request.json()
-  const { event_id, subject, message } = body || {}
+  const { event_id, subject, message, ticket_type_id, checkin_filter } = body || {}
 
   if (!event_id) return Response.json({ error: 'event_id is required' }, { status: 400 })
   if (!subject?.trim()) return Response.json({ error: 'subject is required' }, { status: 400 })
@@ -81,16 +101,28 @@ export async function POST(request) {
     return Response.json({ error: 'Event not found or access denied' }, { status: 404 })
   }
 
-  // Get all confirmed registrations with user emails
-  const { data: registrations, error: regsError } = await adminClient
+  // Build registrations query with optional segments
+  let regsQuery = adminClient
     .from('registrations')
-    .select('id, user_id')
+    .select('id, user_id, checked_in_at, ticket_type_id')
     .eq('event_id', event_id)
     .in('status', ['confirmed', 'checked_in'])
 
+  if (ticket_type_id) {
+    regsQuery = regsQuery.eq('ticket_type_id', ticket_type_id)
+  }
+
+  if (checkin_filter === 'checked_in') {
+    regsQuery = regsQuery.not('checked_in_at', 'is', null)
+  } else if (checkin_filter === 'not_checked_in') {
+    regsQuery = regsQuery.is('checked_in_at', null)
+  }
+
+  const { data: registrations, error: regsError } = await regsQuery
+
   if (regsError) return Response.json({ error: regsError.message }, { status: 500 })
   if (!registrations || registrations.length === 0) {
-    return Response.json({ sent: 0, message: 'No confirmed attendees to email' })
+    return Response.json({ sent: 0, failed: 0, total: 0, message: 'No matching attendees to email' })
   }
 
   const userIds = [...new Set(registrations.map(r => r.user_id))]

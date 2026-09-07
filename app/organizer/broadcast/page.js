@@ -1,23 +1,32 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { getCurrentUser, getUserProfile } from '@/lib/auth'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+
+const CHECKIN_OPTIONS = [
+  { value: 'all', label: 'All confirmed attendees' },
+  { value: 'checked_in', label: 'Checked-in only' },
+  { value: 'not_checked_in', label: 'Not yet checked in' },
+]
 
 export default function BroadcastPage() {
   const router = useRouter()
   const [authLoading, setAuthLoading] = useState(true)
   const [events, setEvents] = useState([])
   const [eventsLoading, setEventsLoading] = useState(true)
+  const [ticketTypes, setTicketTypes] = useState([])
 
   const [eventId, setEventId] = useState('')
+  const [ticketTypeId, setTicketTypeId] = useState('')
+  const [checkinFilter, setCheckinFilter] = useState('all')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
 
   const [sending, setSending] = useState(false)
-  const [result, setResult] = useState(null) // { sent, failed, total } | null
+  const [result, setResult] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -49,6 +58,20 @@ export default function BroadcastPage() {
     })()
   }, [router])
 
+  // When event changes, load ticket types for segmentation
+  const handleEventChange = useCallback(async (id) => {
+    setEventId(id)
+    setTicketTypeId('')
+    setCheckinFilter('all')
+    setTicketTypes([])
+    if (!id) return
+    try {
+      const res = await fetch(`/api/organizer/broadcast?event_id=${id}`, { credentials: 'include' })
+      const data = await res.json()
+      setTicketTypes(data.ticket_types || [])
+    } catch { /* ignore */ }
+  }, [])
+
   const handleSend = async (e) => {
     e.preventDefault()
     if (!eventId) { setError('Please select an event.'); return }
@@ -64,7 +87,13 @@ export default function BroadcastPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ event_id: eventId, subject: subject.trim(), message: message.trim() })
+        body: JSON.stringify({
+          event_id: eventId,
+          subject: subject.trim(),
+          message: message.trim(),
+          ticket_type_id: ticketTypeId || undefined,
+          checkin_filter: checkinFilter !== 'all' ? checkinFilter : undefined,
+        })
       })
       const data = await res.json()
       if (!res.ok) {
@@ -74,7 +103,6 @@ export default function BroadcastPage() {
       setResult(data)
       setSubject('')
       setMessage('')
-      setEventId('')
     } catch {
       setError('Network error — try again.')
     } finally {
@@ -82,7 +110,15 @@ export default function BroadcastPage() {
     }
   }
 
-  const selectedEvent = events.find(e => e.id === eventId)
+  const recipientLabel = () => {
+    const tt = ticketTypes.find(t => t.id === ticketTypeId)
+    const parts = []
+    if (tt) parts.push(tt.name + ' ticket holders')
+    const ci = CHECKIN_OPTIONS.find(o => o.value === checkinFilter)
+    if (ci && checkinFilter !== 'all') parts.push(ci.label.toLowerCase())
+    if (parts.length === 0) return 'All confirmed attendees'
+    return parts.join(', ')
+  }
 
   if (authLoading) {
     return (
@@ -98,7 +134,7 @@ export default function BroadcastPage() {
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Email Attendees</h1>
-            <p className="text-gray-600 text-sm mt-1">Send a message to all confirmed attendees of one of your events.</p>
+            <p className="text-gray-600 text-sm mt-1">Send a targeted message to a segment of your event attendees.</p>
           </div>
           <Link href="/dashboard" className="text-sm text-primary hover:text-primary-600">
             ← Dashboard
@@ -144,7 +180,7 @@ export default function BroadcastPage() {
               ) : (
                 <select
                   value={eventId}
-                  onChange={e => setEventId(e.target.value)}
+                  onChange={e => handleEventChange(e.target.value)}
                   className="input w-full"
                   required
                 >
@@ -157,12 +193,49 @@ export default function BroadcastPage() {
                   ))}
                 </select>
               )}
-              {selectedEvent && (
-                <p className="text-xs text-gray-500 mt-1">
-                  All confirmed attendees of this event will receive your message.
-                </p>
-              )}
             </div>
+
+            {/* Segment filters — shown once an event is selected */}
+            {eventId && (
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-3">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Recipient filters</p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Ticket type filter */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Ticket type</label>
+                    <select
+                      value={ticketTypeId}
+                      onChange={e => setTicketTypeId(e.target.value)}
+                      className="input w-full text-sm"
+                    >
+                      <option value="">All ticket types</option>
+                      {ticketTypes.map(tt => (
+                        <option key={tt.id} value={tt.id}>{tt.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Check-in status filter */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Check-in status</label>
+                    <select
+                      value={checkinFilter}
+                      onChange={e => setCheckinFilter(e.target.value)}
+                      className="input w-full text-sm"
+                    >
+                      {CHECKIN_OPTIONS.map(o => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <p className="text-xs text-gray-500">
+                  Recipients: <span className="font-medium text-gray-700">{recipientLabel()}</span>
+                </p>
+              </div>
+            )}
 
             {/* Subject */}
             <div>
@@ -195,7 +268,7 @@ export default function BroadcastPage() {
                 required
               />
               <p className="text-xs text-gray-400 mt-1">
-                Plain text. Line breaks are preserved. Attendees can view their registration at the link in the footer.
+                Plain text. Line breaks are preserved.
               </p>
             </div>
 
@@ -218,13 +291,13 @@ export default function BroadcastPage() {
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
-                    Send to all confirmed attendees
+                    Send email
                   </>
                 )}
               </button>
               <button
                 type="button"
-                onClick={() => { setSubject(''); setMessage(''); setEventId(''); setResult(null); setError('') }}
+                onClick={() => { setSubject(''); setMessage(''); setResult(null); setError('') }}
                 className="btn-outline"
                 disabled={sending}
               >
@@ -238,8 +311,8 @@ export default function BroadcastPage() {
           <p className="text-sm font-medium text-amber-800 mb-1">Before you send</p>
           <ul className="text-sm text-amber-700 space-y-1">
             <li>• Emails are sent immediately and cannot be recalled.</li>
-            <li>• Only attendees with a <strong>Confirmed</strong> or <strong>Checked In</strong> status receive the message.</li>
-            <li>• Use this for important updates — schedule changes, venue info, parking, etc.</li>
+            <li>• Only attendees with a <strong>Confirmed</strong> or <strong>Checked In</strong> status are eligible.</li>
+            <li>• Ticket type and check-in filters narrow that list further.</li>
           </ul>
         </div>
       </div>
