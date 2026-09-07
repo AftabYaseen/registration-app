@@ -135,6 +135,7 @@ export default function DashboardPage() {
       case 'attendee':
       case 'speaker':
       case 'staff':
+      case 'volunteer':
       default:
         return <AttendeeDashboard user={user} profile={profile} />
     }

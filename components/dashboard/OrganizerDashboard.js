@@ -196,14 +196,14 @@ export default function OrganizerDashboard({ user, profile }) {
               <span className="text-xs text-gray-400 mt-0.5">Registrations</span>
             </Link>
 
-            <Link href="/browse" className="group flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-teal-200 bg-white hover:border-teal-400 hover:bg-teal-50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center">
+            <Link href="/organizer/broadcast" className="group flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-teal-200 bg-white hover:border-teal-400 hover:bg-teal-50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center">
               <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center mb-3 shadow-lg shadow-teal-500/20 group-hover:shadow-teal-500/40 group-hover:scale-110 transition-all">
                 <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
               </div>
-              <span className="text-sm font-semibold text-gray-800">Browse Events</span>
-              <span className="text-xs text-gray-400 mt-0.5">Public directory</span>
+              <span className="text-sm font-semibold text-gray-800">Email Attendees</span>
+              <span className="text-xs text-gray-400 mt-0.5">Broadcast message</span>
             </Link>
 
             <Link href="/organizer/payments" className="group flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-orange-200 bg-white hover:border-orange-400 hover:bg-orange-50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center">
