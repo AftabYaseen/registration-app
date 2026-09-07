@@ -3,6 +3,7 @@ import "./globals.css";
 import ColorProvider from '@/components/ColorProvider'
 import CookieConsent from '@/components/ui/CookieConsent'
 import { getSiteSettings } from '@/lib/site-settings'
+import { I18nProvider } from '@/lib/i18n'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -49,10 +50,12 @@ export default async function RootLayout({ children }) {
         >
           Skip to main content
         </a>
-        <ColorProvider initial={settings}>
-          {children}
-          <CookieConsent />
-        </ColorProvider>
+        <I18nProvider>
+          <ColorProvider initial={settings}>
+            {children}
+            <CookieConsent />
+          </ColorProvider>
+        </I18nProvider>
       </body>
     </html>
   );

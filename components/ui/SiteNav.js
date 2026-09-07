@@ -4,17 +4,20 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSiteLogo } from '@/lib/hooks/useLogo'
 import { TicketIcon } from '@/components/ui/Icons'
-
-const NAV_LINKS = [
-  { href: '/browse',  label: 'Browse Events' },
-  { href: '/how-to',  label: 'How It Works' },
-  { href: '/#pricing', label: 'Pricing' },
-  { href: '/contact', label: 'Contact' },
-]
+import { useI18n } from '@/lib/i18n'
+import LanguageSwitcher from '@/components/ui/LanguageSwitcher'
 
 export default function SiteNav({ user }) {
   const { logo } = useSiteLogo()
   const pathname = usePathname()
+  const { t } = useI18n()
+
+  const NAV_LINKS = [
+    { href: '/browse',    label: t('nav.browseEvents') },
+    { href: '/how-to',   label: t('nav.howItWorks') },
+    { href: '/#pricing', label: t('nav.pricing') },
+    { href: '/contact',  label: t('nav.contact') },
+  ]
 
   return (
     <header className="bg-white/95 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
@@ -48,18 +51,19 @@ export default function SiteNav({ user }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             {user ? (
               <Link href="/dashboard" className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors">
-                Dashboard
+                {t('nav.dashboard')}
               </Link>
             ) : (
               <>
-                <Link href="/login" className="hidden sm:inline-block text-sm font-medium text-gray-700 hover:text-primary transition-colors">
-                  Sign In
+                <Link href="/login" className="hidden sm:inline-block text-sm font-medium text-gray-700 hover:text-primary transition-colors px-2">
+                  {t('nav.signIn')}
                 </Link>
                 <Link href="/register" className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors">
-                  Sign Up Free
+                  {t('nav.signUpFree')}
                 </Link>
               </>
             )}
