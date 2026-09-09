@@ -129,7 +129,7 @@ export async function middleware(request) {
 
     // Staff routes
     if (staffRoutes.some(route => request.nextUrl.pathname.startsWith(route))) {
-      if (!['staff', 'admin', 'super_admin'].includes(userRole)) {
+      if (!['staff', 'volunteer', 'admin', 'super_admin'].includes(userRole)) {
         return NextResponse.redirect(new URL('/unauthorized', request.url))
       }
     }

@@ -8,7 +8,7 @@ import { useSiteLogo } from '@/lib/hooks/useLogo'
 import Link from 'next/link'
 import { PACKAGES } from '@/lib/stripe/packages'
 
-// Public signup page. Two self-registration roles:
+// Public signup page. Self-registration roles:
 //   - Attendee  -- registers for events, manages tickets
 //   - Organizer / Business (role: organizer) -- creates & manages events
 //
@@ -196,10 +196,10 @@ export default function RegisterPage() {
   const pickRole = (r) => {
     setRole(r)
     setError('')
-    if (r === 'attendee') {
-      setStep(2) // skip package selection
-    } else {
+    if (r === 'organizer') {
       setStep(1) // show package selection for organizer
+    } else {
+      setStep(2) // skip package selection for attendee/volunteer
     }
   }
 
@@ -353,7 +353,7 @@ export default function RegisterPage() {
     }
   }
 
-  const roleLabel = role === 'attendee' ? 'Attendee' : role === 'organizer' ? 'Organizer' : ''
+  const roleLabel = role === 'attendee' ? 'Attendee' : role === 'organizer' ? 'Organizer' : role === 'volunteer' ? 'Volunteer' : ''
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-primary/5 flex items-center justify-center p-4">
@@ -382,7 +382,7 @@ export default function RegisterPage() {
               <p className="mt-2 text-gray-500">Choose how you want to use At The Roc</p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
 
               {/* Attendee card */}
               <button
@@ -459,6 +459,45 @@ export default function RegisterPage() {
                 {/* CTA */}
                 <div className="mt-5 w-full py-2.5 rounded-xl bg-gray-100 text-center text-sm font-semibold text-gray-700 group-hover:bg-primary group-hover:text-white transition-colors">
                   Start free trial
+                </div>
+              </button>
+
+              {/* Volunteer card */}
+              <button
+                type="button"
+                onClick={() => pickRole('volunteer')}
+                className="group relative bg-white rounded-2xl border-2 border-gray-200 hover:border-primary p-6 text-left transition-all duration-200 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5 sm:col-span-2 lg:col-span-1"
+              >
+                {/* Free badge */}
+                <div className="absolute -top-3 left-5">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 border border-green-200 shadow-sm">
+                    FREE
+                  </span>
+                </div>
+
+                {/* Icon */}
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/25 group-hover:shadow-emerald-500/40 transition-shadow">
+                  <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                </div>
+
+                <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">Volunteer</h3>
+                <p className="text-sm text-gray-500 mb-4">Sign up for shifts, view training resources, and help make events happen.</p>
+
+                {/* Features */}
+                <ul className="space-y-2">
+                  {['Browse open volunteer shifts', 'View assigned duties', 'Access training materials', 'Contribute to events'].map((f) => (
+                    <li key={f} className="flex items-center gap-2 text-sm text-gray-600">
+                      <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CTA */}
+                <div className="mt-5 w-full py-2.5 rounded-xl bg-gray-100 text-center text-sm font-semibold text-gray-700 group-hover:bg-primary group-hover:text-white transition-colors">
+                  Sign up free
                 </div>
               </button>
             </div>
@@ -563,6 +602,8 @@ export default function RegisterPage() {
               <p className="mt-1 text-sm text-gray-500">
                 {role === 'attendee'
                   ? 'Fill in your details to start discovering events'
+                  : role === 'volunteer'
+                  ? 'Fill in your details to start volunteering at events'
                   : 'Set up your organizer profile to start creating events'}
               </p>
             </div>
