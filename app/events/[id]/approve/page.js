@@ -84,7 +84,7 @@ export default function ApproveEventPage() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main id="main-content" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-white rounded-lg shadow-sm border border-green-100 p-6 space-y-4">
           {error && <div className="text-sm text-red-600">{error}</div>}
 

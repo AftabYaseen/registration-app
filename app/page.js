@@ -191,6 +191,9 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* ── MAIN CONTENT ───────────────────────────────────────────────────── */}
+      <main id="main-content">
+
       {/* ── HERO ───────────────────────────────────────────────────────────── */}
       <section className="bg-white border-b border-gray-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-18 text-center">
@@ -689,6 +692,7 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+      </main>
     </div>
   )
 }

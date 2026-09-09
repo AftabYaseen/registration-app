@@ -143,7 +143,7 @@ export default function RegistrationsPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main id="main-content" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Filter tabs */}
         <div className="flex gap-2 overflow-x-auto pb-1">
           {[

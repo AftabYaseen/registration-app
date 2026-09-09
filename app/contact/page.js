@@ -62,7 +62,7 @@ export default function ContactPage() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+      <main id="main-content" className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
 
         {/* Contact info cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">

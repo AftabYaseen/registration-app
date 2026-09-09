@@ -148,7 +148,9 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-yellow-50">
-      {renderDashboard()}
+      <main id="main-content">
+        {renderDashboard()}
+      </main>
     </div>
   )
 }

@@ -136,7 +136,7 @@ export default function EmailAttendeesPage() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main id="main-content" className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
         {/* Recipient summary */}
         <div className="bg-white border border-green-100 rounded-xl p-5 flex items-center gap-4">
