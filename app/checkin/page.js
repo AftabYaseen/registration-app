@@ -563,14 +563,36 @@ export default function CheckinPage() {
 
         {/* Lookup result */}
         {lookup && (
-          <div className="card p-6">
+          <div className={`card p-6 ${lookup.attendee?.role === 'speaker' ? 'ring-2 ring-amber-400' : ''}`}>
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">
-                  {attendeeName(lookup)}
-                </h2>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    {attendeeName(lookup)}
+                  </h2>
+                  {lookup.attendee?.role === 'speaker' && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                      🎤 SPEAKER
+                    </span>
+                  )}
+                  {lookup.attendee?.role === 'organizer' && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300">
+                      ⭐ ORGANIZER
+                    </span>
+                  )}
+                  {lookup.attendee?.role === 'staff' && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">
+                      STAFF
+                    </span>
+                  )}
+                  {lookup.attendee?.role === 'volunteer' && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      VOLUNTEER
+                    </span>
+                  )}
+                </div>
                 {lookup.attendee?.email && (
-                  <p className="text-sm text-gray-600">{lookup.attendee.email}</p>
+                  <p className="text-sm text-gray-600 mt-0.5">{lookup.attendee.email}</p>
                 )}
               </div>
               {lookup.checked_in_at ? (

@@ -66,7 +66,7 @@ export async function POST(request) {
       *,
       event:events(id, title, start_date, end_date, venue_name),
       ticket_type:ticket_types(id, name, price),
-      attendee:user_profiles!registrations_user_id_fkey(id, first_name, last_name, email)
+      attendee:user_profiles!registrations_user_id_fkey(id, first_name, last_name, email, role)
     `)
     .single()
 
@@ -91,7 +91,7 @@ async function findRegistration(adminClient, code) {
     *,
     event:events(id, title, start_date, end_date, venue_name),
     ticket_type:ticket_types(id, name, price),
-    attendee:user_profiles!registrations_user_id_fkey(id, first_name, last_name, email)
+    attendee:user_profiles!registrations_user_id_fkey(id, first_name, last_name, email, role)
   `
 
   const byCode = await adminClient
