@@ -42,7 +42,16 @@ export default function BadgePage() {
             : Promise.resolve({ data: null })
         ])
 
-        setData({ registration: reg, event: ev, profile: profile || {}, ticketType: tt })
+        let sessions = []
+        if (reg.event_id) {
+          const sessRes = await fetch(`/api/events/${reg.event_id}/sessions`)
+          if (sessRes.ok) {
+            const sessData = await sessRes.json()
+            sessions = (sessData.sessions || []).filter(s => s.session_type !== 'break').slice(0, 8)
+          }
+        }
+
+        setData({ registration: reg, event: ev, profile: profile || {}, ticketType: tt, sessions })
       } catch (err) {
         console.error(err)
         setError('Could not load badge.')
@@ -71,7 +80,7 @@ export default function BadgePage() {
     )
   }
 
-  const { registration, event, profile, ticketType } = data
+  const { registration, event, profile, ticketType, sessions } = data
   const name = [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'Attendee'
   const code = registration.confirmation_code || registration.id
   const location = event?.is_virtual
@@ -118,18 +127,23 @@ export default function BadgePage() {
         <div className="text-center mb-4 absolute top-20 left-1/2 -translate-x-1/2 text-xs text-gray-500 no-print">
           Preview
         </div>
-        <BadgeCard name={name} profile={profile} event={event} code={code} location={location} dateStr={dateStr} ticketType={ticketType} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
+          <BadgeCard name={name} profile={profile} event={event} code={code} location={location} dateStr={dateStr} ticketType={ticketType} sessions={sessions} />
+          {sessions.length > 0 && (
+            <p className="text-xs text-gray-400 no-print">↑ Agenda shown on badge front · print both sides for back-of-badge agenda</p>
+          )}
+        </div>
       </div>
 
       {/* Print-only badge */}
       <div className="badge-root hidden print:flex items-center justify-center w-full h-full">
-        <BadgeCard name={name} profile={profile} event={event} code={code} location={location} dateStr={dateStr} ticketType={ticketType} />
+        <BadgeCard name={name} profile={profile} event={event} code={code} location={location} dateStr={dateStr} ticketType={ticketType} sessions={sessions} />
       </div>
     </>
   )
 }
 
-function BadgeCard({ name, profile, event, code, location, dateStr, ticketType }) {
+function BadgeCard({ name, profile, event, code, location, dateStr, ticketType, sessions = [] }) {
   return (
     <div
       style={{
@@ -201,6 +215,27 @@ function BadgeCard({ name, profile, event, code, location, dateStr, ticketType }
           </p>
         </div>
       </div>
+
+      {/* Agenda strip */}
+      {sessions.length > 0 && (
+        <div style={{ borderTop: '1px solid #f3f4f6', padding: '8px 20px', background: '#f9fafb' }}>
+          <p style={{ margin: '0 0 4px', fontSize: '8px', fontWeight: 700, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#9ca3af' }}>
+            Schedule
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px 12px' }}>
+            {sessions.map(s => (
+              <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span style={{ fontSize: '8px', color: '#6b7280', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                  {new Date(s.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                </span>
+                <span style={{ fontSize: '8px', color: '#374151', fontWeight: 500, maxWidth: '100px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                  {s.title}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
