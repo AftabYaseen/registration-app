@@ -23,6 +23,8 @@ const duration = (s, e) => {
   return mins < 60 ? `${mins}m` : `${Math.floor(mins/60)}h${mins%60 ? ` ${mins%60}m` : ''}`
 }
 
+const speakerName = (sp) => [sp.profile?.first_name, sp.profile?.last_name].filter(Boolean).join(' ') || sp.profile?.email || sp.user_id
+
 export default function EventSchedulePage() {
   const params = useParams()
   const router = useRouter()
@@ -30,9 +32,10 @@ export default function EventSchedulePage() {
 
   const [loading, setLoading] = useState(true)
   const [sessions, setSessions] = useState([])
+  const [speakers, setSpeakers] = useState([])
   const [error, setError] = useState('')
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ title: '', description: '', session_type: 'talk', starts_at: '', ends_at: '', location: '', capacity: '' })
+  const [form, setForm] = useState({ title: '', description: '', session_type: 'talk', starts_at: '', ends_at: '', location: '', capacity: '', speaker_ids: [] })
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -46,7 +49,7 @@ export default function EventSchedulePage() {
           router.push('/unauthorized')
           return
         }
-        await loadSessions()
+        await Promise.all([loadSessions(), loadSpeakers()])
       } catch {
         setError('Failed to load schedule')
       } finally {
@@ -60,6 +63,23 @@ export default function EventSchedulePage() {
     if (!res.ok) { setError('Could not load sessions'); return }
     const data = await res.json()
     setSessions(data.sessions || [])
+  }
+
+  const loadSpeakers = async () => {
+    const res = await fetch(`/api/events/${eventId}/speakers`, { credentials: 'include' })
+    if (res.ok) {
+      const data = await res.json()
+      setSpeakers(data.speakers || [])
+    }
+  }
+
+  const toggleSpeaker = (userId) => {
+    setForm(f => ({
+      ...f,
+      speaker_ids: f.speaker_ids.includes(userId)
+        ? f.speaker_ids.filter(id => id !== userId)
+        : [...f.speaker_ids, userId]
+    }))
   }
 
   const handleSubmit = async (e) => {
@@ -84,11 +104,12 @@ export default function EventSchedulePage() {
           ends_at: form.ends_at,
           location: form.location.trim() || null,
           capacity: form.capacity ? parseInt(form.capacity) : null,
+          speaker_ids: form.speaker_ids,
         })
       })
       const data = await res.json()
       if (!res.ok) { setFormError(data.error || 'Failed to save'); return }
-      setForm({ title: '', description: '', session_type: 'talk', starts_at: '', ends_at: '', location: '', capacity: '' })
+      setForm({ title: '', description: '', session_type: 'talk', starts_at: '', ends_at: '', location: '', capacity: '', speaker_ids: [] })
       setShowForm(false)
       await loadSessions()
     } finally {
@@ -174,6 +195,31 @@ export default function EventSchedulePage() {
                     placeholder="Brief summary" className="input w-full text-sm" />
                 </div>
               </div>
+
+              {speakers.length > 0 && (
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-2">Assign speakers</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {speakers.map(sp => (
+                      <label key={sp.user_id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
+                        form.speaker_ids.includes(sp.user_id)
+                          ? 'border-primary bg-primary/5 text-gray-900'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}>
+                        <input
+                          type="checkbox"
+                          className="accent-primary"
+                          checked={form.speaker_ids.includes(sp.user_id)}
+                          onChange={() => toggleSpeaker(sp.user_id)}
+                        />
+                        <span className="font-medium">{speakerName(sp)}</span>
+                        {sp.presentation_title && <span className="text-xs text-gray-400 truncate">· {sp.presentation_title}</span>}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {formError && <p className="text-xs text-red-600">{formError}</p>}
               <button type="submit" disabled={saving} className="btn-primary text-sm disabled:opacity-50">
                 {saving ? 'Saving…' : 'Save session'}
@@ -190,7 +236,11 @@ export default function EventSchedulePage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {sessions.map(s => (
+            {sessions.map(s => {
+              const assignedSpeakers = (s.speaker_ids || [])
+                .map(uid => speakers.find(sp => sp.user_id === uid))
+                .filter(Boolean)
+              return (
               <div key={s.id} className="card p-4 flex items-start gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -202,6 +252,11 @@ export default function EventSchedulePage() {
                   </div>
                   <p className="font-semibold text-gray-900 text-sm">{s.title}</p>
                   {s.description && <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{s.description}</p>}
+                  {assignedSpeakers.length > 0 && (
+                    <p className="text-xs text-primary mt-1">
+                      🎤 {assignedSpeakers.map(speakerName).join(', ')}
+                    </p>
+                  )}
                   <p className="text-xs text-gray-400 mt-1.5">
                     {fmtTime(s.starts_at)} → {fmtTime(s.ends_at)}
                     {duration(s.starts_at, s.ends_at) && <span className="ml-2 text-gray-300">({duration(s.starts_at, s.ends_at)})</span>}
@@ -222,7 +277,8 @@ export default function EventSchedulePage() {
                   </button>
                 </div>
               </div>
-            ))}
+            )
+            })}
           </div>
         )}
       </div>

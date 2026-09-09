@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { getCurrentUser, getUserProfile } from '@/lib/auth'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { useI18n } from '@/lib/i18n'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -68,6 +69,7 @@ function ShareButton({ event }) {
 export default function EventDetailsPage() {
   const params = useParams()
   const router = useRouter()
+  const { t } = useI18n()
 
   const [event, setEvent] = useState(null)
   const [ticketTypes, setTicketTypes] = useState([])
@@ -307,9 +309,9 @@ export default function EventDetailsPage() {
 
   const registerLabel = (() => {
     if (registering) return 'Processing…'
-    if (totalQty === 0) return 'Select Tickets'
-    if (displayTotal === 0) return 'Register for Free'
-    return `Register — $${displayTotal.toFixed(2)}`
+    if (totalQty === 0) return t('event.selectTickets')
+    if (displayTotal === 0) return t('event.registerFree')
+    return `${t('event.register')} — $${displayTotal.toFixed(2)}`
   })()
 
   // ── loading / not-found ───────────────────────────────────────────────────
@@ -436,7 +438,7 @@ export default function EventDetailsPage() {
             {/* Location */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
               <h2 className="text-base font-semibold text-gray-900 mb-4">
-                {event.is_virtual ? 'Online Event' : 'Location'}
+                {event.is_virtual ? t('event.virtual') : t('event.location')}
               </h2>
               {event.is_virtual ? (
                 <InfoRow icon={
@@ -466,7 +468,7 @@ export default function EventDetailsPage() {
             {/* About this event */}
             {event.description && (
               <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-                <h2 className="text-base font-semibold text-gray-900 mb-4">About This Event</h2>
+                <h2 className="text-base font-semibold text-gray-900 mb-4">{t('event.about')}</h2>
                 <div className="prose prose-sm max-w-none text-gray-700 whitespace-pre-wrap leading-relaxed">
                   {event.description}
                 </div>
@@ -476,7 +478,7 @@ export default function EventDetailsPage() {
             {/* Schedule / Sessions */}
             {sessions.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-                <h2 className="text-base font-semibold text-gray-900 mb-4">Schedule</h2>
+                <h2 className="text-base font-semibold text-gray-900 mb-4">{t('event.schedule')}</h2>
                 <div className="space-y-3">
                   {sessions.map(s => {
                     const start = s.starts_at ? new Date(s.starts_at) : null
@@ -642,6 +644,7 @@ function RegistrationPanel({
   isEventPast, isRegistrationOpen, user
 }) {
   const router = useRouter()
+  const { t: i18n } = useI18n()
   const [waitlistStatus, setWaitlistStatus] = useState({}) // { [ticketTypeId]: 'idle' | 'joining' | 'joined' | 'error' }
 
   const joinWaitlist = async (ticketTypeId) => {
@@ -735,10 +738,10 @@ function RegistrationPanel({
                             disabled={waitlistStatus[t.id] === 'joining'}
                             className="text-xs font-semibold text-amber-600 border border-amber-300 rounded-lg px-3 py-1.5 hover:bg-amber-50 transition-colors disabled:opacity-50"
                           >
-                            {waitlistStatus[t.id] === 'joining' ? 'Joining…' : waitlistStatus[t.id] === 'error' ? 'Try again' : 'Join waitlist'}
+                            {waitlistStatus[t.id] === 'joining' ? 'Joining…' : waitlistStatus[t.id] === 'error' ? 'Try again' : i18n('event.joinWaitlist')}
                           </button>
                         )}
-                        <p className="text-xs text-red-500 font-medium mt-1">Sold out</p>
+                        <p className="text-xs text-red-500 font-medium mt-1">{i18n('event.soldOut')}</p>
                       </div>
                     ) : (
                       <div className="flex items-center gap-3">
@@ -772,7 +775,7 @@ function RegistrationPanel({
                     </summary>
                     <div className="px-4 pb-4 pt-1 space-y-4 bg-gray-50/50">
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-2">Dietary restrictions</label>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">{i18n('registration.dietaryRestrictions')}</label>
                         <div className="flex flex-wrap gap-1.5">
                           {DIETARY_OPTIONS.map(opt => {
                             const active = attendeeInfo.dietary_restrictions.includes(opt)
@@ -800,17 +803,17 @@ function RegistrationPanel({
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-2">Special requirements</label>
+                        <label className="block text-xs font-medium text-gray-700 mb-2">{i18n('registration.specialRequirements')}</label>
                         <textarea value={attendeeInfo.special_requirements} onChange={e => setAttendeeInfo({ ...attendeeInfo, special_requirements: e.target.value })}
                           rows={2} placeholder="Anything else the organizer should know?" className="input text-sm w-full" />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-2">Emergency contact name</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-2">{i18n('registration.emergencyContactName')}</label>
                           <input type="text" value={attendeeInfo.emergency_contact_name} onChange={e => setAttendeeInfo({ ...attendeeInfo, emergency_contact_name: e.target.value })} className="input text-sm w-full" />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-2">Emergency contact phone</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-2">{i18n('registration.emergencyContactPhone')}</label>
                           <input type="tel" value={attendeeInfo.emergency_contact_phone} onChange={e => setAttendeeInfo({ ...attendeeInfo, emergency_contact_phone: e.target.value })} className="input text-sm w-full" />
                         </div>
                       </div>
@@ -921,7 +924,7 @@ function RegistrationPanel({
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-gray-900">{addon.name}</p>
                               {addon.description && <p className="text-xs text-gray-500">{addon.description}</p>}
-                              {!available && <p className="text-xs text-red-500 mt-0.5">Sold out</p>}
+                              {!available && <p className="text-xs text-red-500 mt-0.5">{i18n('event.soldOut')}</p>}
                             </div>
                             <span className="text-sm font-semibold text-gray-900 flex-shrink-0">
                               {addon.price === 0 ? 'Free' : `+$${Number(addon.price).toFixed(2)}`}
@@ -946,7 +949,7 @@ function RegistrationPanel({
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-2">Discount code</label>
+                      <label className="block text-xs font-medium text-gray-700 mb-2">{i18n('registration.discountCode')}</label>
                       <div className="flex gap-2">
                         <input type="text" value={discountCodeInput}
                           onChange={e => setDiscountCodeInput(e.target.value.toUpperCase())}
@@ -954,7 +957,7 @@ function RegistrationPanel({
                           placeholder="Enter code" className="input flex-1 text-sm font-mono" />
                         <button onClick={applyDiscount} disabled={applyingDiscount || !discountCodeInput.trim()}
                           className="btn-outline text-sm px-3 disabled:opacity-50">
-                          {applyingDiscount ? '…' : 'Apply'}
+                          {applyingDiscount ? '…' : i18n('registration.apply')}
                         </button>
                       </div>
                       {discountError && <p className="mt-1 text-xs text-red-600">{discountError}</p>}
