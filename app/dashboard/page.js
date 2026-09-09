@@ -6,6 +6,8 @@ import { getCurrentUser, getUserProfile, signOut } from '@/lib/auth'
 import AttendeeDashboard from '@/components/dashboard/AttendeeDashboard'
 import OrganizerDashboard from '@/components/dashboard/OrganizerDashboard'
 import AdminDashboard from '@/components/dashboard/AdminDashboard'
+import VolunteerDashboard from '@/components/dashboard/VolunteerDashboard'
+import SpeakerDashboard from '@/components/dashboard/SpeakerDashboard'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 
 function PendingApprovalScreen({ profile, status }) {
@@ -132,10 +134,13 @@ export default function DashboardPage() {
           return <PendingApprovalScreen profile={profile} status="pending" />
         }
         return <OrganizerDashboard user={user} profile={profile} />
-      case 'attendee':
-      case 'speaker':
-      case 'staff':
       case 'volunteer':
+        return <VolunteerDashboard user={user} profile={profile} />
+      case 'speaker':
+        return <SpeakerDashboard user={user} profile={profile} />
+      case 'staff':
+        return <AttendeeDashboard user={user} profile={profile} />
+      case 'attendee':
       default:
         return <AttendeeDashboard user={user} profile={profile} />
     }
