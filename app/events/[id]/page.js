@@ -1014,6 +1014,16 @@ function RegistrationPanel({
                 You&apos;ll be asked to sign in before completing registration
               </p>
             )}
+
+            {/* Group registration link */}
+            <div className="text-center">
+              <Link
+                href={`/events/${event.id}/group-register`}
+                className="text-xs text-primary hover:underline font-medium"
+              >
+                Registering a group? Use group registration →
+              </Link>
+            </div>
           </>
         )}
       </div>
