@@ -85,12 +85,39 @@ export async function POST(request) {
           break
         }
 
+        // --- Extra active event slot add-on ---
+        if (session.metadata?.addon_type === 'extra_event_slot') {
+          const orgId = session.metadata?.organization_id
+          if (orgId) {
+            // Increment purchased_event_slots atomically via rpc, or fallback to read-increment-write
+            const { data: org } = await admin
+              .from('organizations')
+              .select('purchased_event_slots')
+              .eq('id', orgId)
+              .single()
+
+            await admin
+              .from('organizations')
+              .update({
+                purchased_event_slots: (org?.purchased_event_slots ?? 0) + 1,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', orgId)
+          }
+          break
+        }
+
         // --- Subscription checkout (organizer plan purchase) ---
         const orgId = session.metadata?.organization_id
         const packageId = session.metadata?.package_id
 
         if (orgId && session.subscription) {
           const pkg = getPackageById(packageId)
+          const activeEventLimit = pkg?.id === 'custom' ? 999
+            : pkg?.id === 'expanded'     ? 25
+            : pkg?.id === 'professional' ? 10
+            : pkg?.id === 'growth'       ? 3
+            : 1 // starter and default
 
           await admin
             .from('organizations')
@@ -99,6 +126,7 @@ export async function POST(request) {
               subscription_status: 'trialing',
               subscription_plan: packageId || 'starter',
               max_events: pkg?.maxEvents || 5,
+              max_active_events: activeEventLimit,
               max_attendees_per_event: pkg?.maxAttendeesPerEvent || 100,
               max_team_members: pkg?.maxTeamMembers || 5,
               updated_at: new Date().toISOString(),

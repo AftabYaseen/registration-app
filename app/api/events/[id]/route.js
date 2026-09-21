@@ -129,6 +129,44 @@ export async function PATCH(request, { params }) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    // Active event limit gate — only applies when opening registration
+    const newStatus = body.status ?? body.status
+    if (!isAdmin && newStatus === 'registration_open') {
+      // Get org limits for this organizer
+      const { data: orgProfile } = await adminClient
+        .from('user_profiles')
+        .select('organization_id')
+        .eq('id', user.id)
+        .single()
+
+      if (orgProfile?.organization_id) {
+        const { data: org } = await adminClient
+          .from('organizations')
+          .select('max_active_events, purchased_event_slots')
+          .eq('id', orgProfile.organization_id)
+          .single()
+
+        const limit = (org?.max_active_events ?? 1) + (org?.purchased_event_slots ?? 0)
+
+        // Count events already open for registration (excluding this one)
+        const { count: activeCount } = await adminClient
+          .from('events')
+          .select('id', { count: 'exact', head: true })
+          .eq('created_by', user.id)
+          .eq('status', 'registration_open')
+          .neq('id', id)
+
+        if ((activeCount ?? 0) >= limit) {
+          return Response.json({
+            error: 'active_event_limit_reached',
+            message: `You can only have ${limit} active event${limit === 1 ? '' : 's'} open for registration at once. Close another event or add an extra event slot to continue.`,
+            active: activeCount,
+            limit,
+          }, { status: 402 })
+        }
+      }
+    }
+
     // Translate legacy field names from older clients to actual columns,
     // and drop any keys that aren't real columns on public.events.
     const allowed = new Set([

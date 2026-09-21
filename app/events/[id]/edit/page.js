@@ -16,6 +16,8 @@ export default function EditEventPage() {
   const [error, setError] = useState('')
   const [eventData, setEventData] = useState(null)
   const [userRole, setUserRole] = useState(null)
+  const [limitModal, setLimitModal] = useState(null) // { active, limit }
+  const [addingSlot, setAddingSlot] = useState(false)
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -85,6 +87,24 @@ export default function EditEventPage() {
     load()
   }, [params.id, router])
 
+  const handleAddSlot = async () => {
+    setAddingSlot(true)
+    try {
+      const res = await fetch('/api/stripe/add-event-slot', {
+        method: 'POST',
+        credentials: 'include',
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Failed to start checkout')
+      window.location.href = body.url
+    } catch (err) {
+      setError(err.message)
+      setLimitModal(null)
+    } finally {
+      setAddingSlot(false)
+    }
+  }
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
     setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
@@ -119,6 +139,11 @@ export default function EditEventPage() {
         body: JSON.stringify(payload)
       })
 
+      if (res.status === 402) {
+        const body = await res.json().catch(() => ({}))
+        setLimitModal({ active: body.active ?? 1, limit: body.limit ?? 1, message: body.message })
+        return
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error || 'Failed to save event')
@@ -370,6 +395,55 @@ export default function EditEventPage() {
           </form>
         </div>
       </main>
+
+      {/* Active event limit upgrade modal */}
+      {limitModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-start gap-4 mb-4">
+              <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <svg className="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-gray-900 mb-1">Active Event Limit Reached</h2>
+                <p className="text-sm text-gray-600">
+                  You currently have <strong>{limitModal.active}</strong> of <strong>{limitModal.limit}</strong> active event slot{limitModal.limit === 1 ? '' : 's'} in use.
+                  To open registration for this event, either close another event or add an extra slot.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 rounded-xl p-4 mb-5 text-sm">
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-gray-600">Active events included in your plan</span>
+                <span className="font-semibold text-gray-900">{limitModal.limit}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600">Currently open for registration</span>
+                <span className="font-semibold text-red-600">{limitModal.active}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <button
+                onClick={handleAddSlot}
+                disabled={addingSlot}
+                className="w-full py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50"
+              >
+                {addingSlot ? 'Redirecting to checkout…' : 'Add Extra Event Slot — $15/mo'}
+              </button>
+              <button
+                onClick={() => setLimitModal(null)}
+                className="w-full py-2.5 text-sm text-gray-500 hover:text-gray-700 font-medium"
+              >
+                Cancel — keep this event as draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
