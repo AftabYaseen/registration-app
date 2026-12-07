@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { getCurrentUser, updatePassword, signOut, getUserProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
@@ -31,17 +32,7 @@ function SettingsContent() {
     accent_color: '#991B1B'
   })
   const router = useRouter()
-  const searchParams = useSearchParams()
 
-  const [stripeStatus, setStripeStatus] = useState(null)
-  const [stripeLoading, setStripeLoading] = useState(false)
-
-  // Authorize.net state
-  const [authnetStatus, setAuthnetStatus] = useState(null)
-  const [authnetLoading, setAuthnetLoading] = useState(false)
-  const [authnetError, setAuthnetError] = useState('')
-  const [authnetForm, setAuthnetForm] = useState({ api_login_id: '', transaction_key: '' })
-  const [processorChoice, setProcessorChoice] = useState('stripe') // 'stripe' or 'authorizenet'
 
   const [passwordForm, setPasswordForm] = useState({
     newPassword: '',
@@ -89,28 +80,6 @@ function SettingsContent() {
         setOrganization(orgData)
         if (orgData?.logo_url) {
           setLogoPreview(orgData.logo_url)
-        }
-      }
-
-      // Load payment processor status for organizers
-      if (userProfile?.role === 'organizer') {
-        try {
-          const [stripeRes, authnetRes] = await Promise.all([
-            fetch('/api/stripe/connect/status', { credentials: 'include' }),
-            fetch('/api/authorizenet/status', { credentials: 'include' })
-          ])
-          if (stripeRes.ok) {
-            const data = await stripeRes.json()
-            setStripeStatus(data)
-            if (data.connected || data.onboarding_complete) setProcessorChoice('stripe')
-          }
-          if (authnetRes.ok) {
-            const data = await authnetRes.json()
-            setAuthnetStatus(data)
-            if (data.connected) setProcessorChoice('authorizenet')
-          }
-        } catch (e) {
-          console.error('Payment status check failed:', e)
         }
       }
 
@@ -358,75 +327,6 @@ function SettingsContent() {
     }
   }
 
-  const [stripeError, setStripeError] = useState('')
-
-  const handleStripeConnect = async () => {
-    setStripeLoading(true)
-    setStripeError('')
-    setError('')
-    try {
-      const res = await fetch('/api/stripe/connect/onboard', {
-        method: 'POST',
-        credentials: 'include'
-      })
-      const data = await res.json()
-      console.log('Stripe onboard response:', res.status, data)
-      if (!res.ok) throw new Error(data.error || 'Failed to start Stripe setup')
-      if (!data.url) throw new Error('No redirect URL returned from Stripe')
-      window.location.href = data.url
-    } catch (err) {
-      console.error('Stripe connect error:', err)
-      setStripeError(err.message || 'Failed to connect Stripe')
-      setStripeLoading(false)
-    }
-  }
-
-  const handleAuthnetConnect = async () => {
-    setAuthnetLoading(true)
-    setAuthnetError('')
-    try {
-      const res = await fetch('/api/authorizenet/connect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(authnetForm)
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to connect')
-      setAuthnetStatus({ connected: true, api_login_id_masked: authnetForm.api_login_id.slice(0, 3) + '***' })
-      setAuthnetForm({ api_login_id: '', transaction_key: '' })
-      setMessage('Authorize.net connected successfully!')
-      setTimeout(() => setMessage(''), 5000)
-    } catch (err) {
-      setAuthnetError(err.message)
-    } finally {
-      setAuthnetLoading(false)
-    }
-  }
-
-  // Handle Stripe return/refresh from URL params
-  useEffect(() => {
-    const stripeParam = searchParams.get('stripe')
-    if (stripeParam === 'return') {
-      // Re-check status after returning from Stripe
-      fetch('/api/stripe/connect/status', { credentials: 'include' })
-        .then(r => r.json())
-        .then(data => {
-          setStripeStatus(data)
-          if (data.onboarding_complete) {
-            setMessage('Stripe account connected successfully!')
-            setTimeout(() => setMessage(''), 5000)
-          }
-        })
-        .catch(() => {})
-      // Clean up URL
-      router.replace('/settings', { scroll: false })
-    } else if (stripeParam === 'refresh') {
-      // Re-trigger onboarding
-      handleStripeConnect()
-      router.replace('/settings', { scroll: false })
-    }
-  }, [searchParams])
 
   if (loading) {
     return (
@@ -579,228 +479,20 @@ function SettingsContent() {
               </div>
             )}
 
-            {/* Payment Setup - For Organizers */}
             {profile?.role === 'organizer' && (
               <div className="border-t pt-8">
-                <h2 className="text-lg font-semibold text-gray-900 mb-2">Payment Setup</h2>
-                <p className="text-sm text-gray-600 mb-4">
-                  Connect your payment processor to accept payments for your event tickets.
-                  Payments go directly to your account.
+                <h2 className="text-lg font-semibold text-gray-900 mb-2">Ticket payments</h2>
+                <p className="text-sm text-gray-600">
+                  Attendee ticket payments are processed by At The Roc through Authorize.net.
+                  You do not need to connect a Stripe or Authorize.net account for checkout to work.
+                  Membership billing is on the billing page.
                 </p>
-
-                {/* Processor selector tabs */}
-                <div className="flex gap-2 mb-4">
-                  <button
-                    onClick={() => setProcessorChoice('stripe')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border-2 transition-all ${
-                      processorChoice === 'stripe'
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-                    }`}
-                  >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.591-7.305z"/>
-                    </svg>
-                    Stripe
-                    {stripeStatus?.onboarding_complete && <span className="w-2 h-2 bg-green-500 rounded-full" />}
-                  </button>
-                  <button
-                    onClick={() => setProcessorChoice('authorizenet')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border-2 transition-all ${
-                      processorChoice === 'authorizenet'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-                    }`}
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
-                    Authorize.net / Chase
-                    {authnetStatus?.connected && <span className="w-2 h-2 bg-green-500 rounded-full" />}
-                  </button>
-                </div>
-
-                {/* Stripe section */}
-                {processorChoice === 'stripe' && (
-                  <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
-                    {stripeStatus?.onboarding_complete ? (
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
-                            <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">Stripe Connected</p>
-                            <p className="text-sm text-gray-500">You can accept payments for your events</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleStripeConnect}
-                          disabled={stripeLoading}
-                          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
-                        >
-                          {stripeLoading ? 'Loading...' : 'Manage Stripe'}
-                        </button>
-                      </div>
-                    ) : stripeStatus?.connected ? (
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
-                            <svg className="w-6 h-6 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                            </svg>
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">Setup Incomplete</p>
-                            <p className="text-sm text-gray-500">Complete your Stripe account setup</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleStripeConnect}
-                          disabled={stripeLoading}
-                          className="px-5 py-2.5 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-600 transition-colors shadow-sm disabled:opacity-50"
-                        >
-                          {stripeLoading ? 'Loading...' : 'Complete Setup'}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="text-center py-4">
-                        <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-indigo-100 flex items-center justify-center">
-                          <svg className="w-8 h-8 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                          </svg>
-                        </div>
-                        <h3 className="text-base font-semibold text-gray-900 mb-1">Connect Stripe</h3>
-                        <p className="text-sm text-gray-500 mb-5 max-w-sm mx-auto">
-                          Connect your Stripe account to start collecting ticket payments with automatic payouts.
-                        </p>
-                        <button
-                          onClick={handleStripeConnect}
-                          disabled={stripeLoading}
-                          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-md hover:shadow-lg disabled:opacity-50"
-                        >
-                          {stripeLoading ? 'Connecting...' : (
-                            <>
-                              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                              </svg>
-                              Connect Stripe Account
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-                    {stripeError && (
-                      <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                        <p className="text-sm text-red-700 font-medium">Error: {stripeError}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Authorize.net section */}
-                {processorChoice === 'authorizenet' && (
-                  <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
-                    {authnetStatus?.connected ? (
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
-                              <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                            </div>
-                            <div>
-                              <p className="font-semibold text-gray-900">Authorize.net Connected</p>
-                              <p className="text-sm text-gray-500">API Login: {authnetStatus.api_login_id_masked}</p>
-                            </div>
-                          </div>
-                        </div>
-                        <p className="text-xs text-gray-500 mb-3">To update your credentials, enter new ones below:</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <input
-                            type="text"
-                            placeholder="New API Login ID"
-                            value={authnetForm.api_login_id}
-                            onChange={e => setAuthnetForm(f => ({ ...f, api_login_id: e.target.value }))}
-                            className="input text-sm"
-                          />
-                          <input
-                            type="password"
-                            placeholder="New Transaction Key"
-                            value={authnetForm.transaction_key}
-                            onChange={e => setAuthnetForm(f => ({ ...f, transaction_key: e.target.value }))}
-                            className="input text-sm"
-                          />
-                        </div>
-                        {authnetForm.api_login_id && authnetForm.transaction_key && (
-                          <button
-                            onClick={handleAuthnetConnect}
-                            disabled={authnetLoading}
-                            className="mt-3 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                          >
-                            {authnetLoading ? 'Updating...' : 'Update Credentials'}
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div>
-                        <div className="text-center mb-5">
-                          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-blue-100 flex items-center justify-center">
-                            <svg className="w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                          </div>
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Connect Authorize.net / Chase</h3>
-                          <p className="text-sm text-gray-500 max-w-md mx-auto">
-                            Enter your Authorize.net API Login ID and Transaction Key from your Chase merchant account.
-                            Find these in your Authorize.net dashboard under Account &gt; Settings &gt; API Credentials &amp; Keys.
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg mx-auto">
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">API Login ID</label>
-                            <input
-                              type="text"
-                              placeholder="e.g. 5KP3u95bQpv"
-                              value={authnetForm.api_login_id}
-                              onChange={e => setAuthnetForm(f => ({ ...f, api_login_id: e.target.value }))}
-                              className="input"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Transaction Key</label>
-                            <input
-                              type="password"
-                              placeholder="Enter transaction key"
-                              value={authnetForm.transaction_key}
-                              onChange={e => setAuthnetForm(f => ({ ...f, transaction_key: e.target.value }))}
-                              className="input"
-                            />
-                          </div>
-                        </div>
-                        <div className="text-center mt-5">
-                          <button
-                            onClick={handleAuthnetConnect}
-                            disabled={authnetLoading || !authnetForm.api_login_id || !authnetForm.transaction_key}
-                            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg disabled:opacity-50"
-                          >
-                            {authnetLoading ? 'Verifying...' : 'Connect Authorize.net'}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {authnetError && (
-                      <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                        <p className="text-sm text-red-700 font-medium">Error: {authnetError}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <Link href="/organizer/billing" className="inline-block mt-3 text-sm font-semibold text-primary hover:underline">
+                  Manage plan and card
+                </Link>
               </div>
             )}
+
 
             {/* Color Customization - For Super Admin Only */}
             {profile?.role === 'super_admin' && (

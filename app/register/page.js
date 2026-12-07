@@ -7,6 +7,7 @@ import { signInWithProvider } from '@/lib/auth/client'
 import { useSiteLogo } from '@/lib/hooks/useLogo'
 import Link from 'next/link'
 import { PACKAGES } from '@/lib/stripe/packages'
+import { redirectToAcceptHosted } from '@/lib/authorizenet/redirect'
 
 // Public signup page. Self-registration roles:
 //   - Attendee  -- registers for events, manages tickets
@@ -310,13 +311,13 @@ export default function RegisterPage() {
         throw new Error(body.error || 'Could not complete signup')
       }
 
-      // For organizer, redirect to Stripe checkout
+      // For organizer, open Authorize.net to save a card for the 14-day trial.
       if (role === 'organizer' && selectedPackage) {
         const finalizeData = await finalizeRes.json()
         const orgId = finalizeData.organization?.id
 
         if (orgId) {
-          const checkoutRes = await fetch('/api/stripe/create-checkout', {
+          const checkoutRes = await fetch('/api/billing/checkout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -324,18 +325,18 @@ export default function RegisterPage() {
               organizationId: orgId,
               userId: authData.user.id,
               email: form.email,
+              returnTo: 'signup',
             }),
           })
 
           if (checkoutRes.ok) {
-            const { url } = await checkoutRes.json()
-            if (url) {
-              window.location.href = url
+            const checkout = await checkoutRes.json()
+            if (checkout.token && checkout.url) {
+              redirectToAcceptHosted(checkout)
               return
             }
           }
         }
-        // Fallback if Stripe checkout fails
         router.push(`/verify-email?email=${encodeURIComponent(form.email)}`)
       } else {
         // Attendee — just verify email

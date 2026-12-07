@@ -19,10 +19,10 @@ function SuccessContent() {
         </div>
 
         <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          Payment successful!
+          Trial started
         </h1>
         <p className="text-gray-600 mb-2">
-          Your organizer account has been set up with a 14-day free trial.
+          Your card is saved. The 14-day trial is free, and the first membership charge happens when it ends.
         </p>
         <p className="text-sm text-gray-500 mb-8">
           Please check your email to verify your account before signing in.

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/client'
+import { redirectToAcceptHosted } from '@/lib/authorizenet/redirect'
 
 const EMPTY_ATTENDEE = { name: '', email: '', dietary_restrictions: [] }
 
@@ -95,7 +96,25 @@ export default function GroupRegisterPage({ params }) {
     const data = await res.json().catch(() => ({}))
     if (!res.ok) { setError(data.error || 'Registration failed'); setSubmitting(false); return }
 
-    setSuccess({ count: data.count, requiresPayment: data.requires_payment })
+    if (data.requires_payment) {
+      const ids = (data.registrations || []).map(row => row.id)
+      const checkoutRes = await fetch('/api/authorizenet/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ registration_ids: ids }),
+      })
+      const checkout = await checkoutRes.json().catch(() => ({}))
+      if (!checkoutRes.ok) {
+        setError(checkout.error || 'Registration was saved, but payment could not be started.')
+        setSubmitting(false)
+        return
+      }
+      redirectToAcceptHosted(checkout)
+      return
+    }
+
+    setSuccess({ count: data.count, requiresPayment: false })
     setSubmitting(false)
   }
 

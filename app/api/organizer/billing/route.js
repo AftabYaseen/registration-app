@@ -25,12 +25,21 @@ export async function GET() {
       return Response.json({ error: 'No organization found' }, { status: 400 })
     }
 
-    const [orgRes, activeEventsRes] = await Promise.all([
-      admin
+    const billingColumns = 'subscription_plan, subscription_status, max_active_events, purchased_event_slots, trial_ends_at, subscription_end_date, billing_source, card_last4, cancel_at_period_end, past_due_since, anet_payment_profile_id'
+    let orgRes = await admin
+      .from('organizations')
+      .select(billingColumns)
+      .eq('id', profile.organization_id)
+      .single()
+    if (orgRes.error) {
+      orgRes = await admin
         .from('organizations')
         .select('subscription_plan, subscription_status, max_active_events, purchased_event_slots, trial_ends_at, subscription_end_date')
         .eq('id', profile.organization_id)
-        .single(),
+        .single()
+    }
+
+    const [activeEventsRes] = await Promise.all([
       admin
         .from('events')
         .select('id, title, start_date, status')
@@ -54,6 +63,11 @@ export async function GET() {
       activeCount: activeEvents.length,
       trialEndsAt: org.trial_ends_at,
       subscriptionEndsAt: org.subscription_end_date,
+      billingSource: org.billing_source || null,
+      cardLast4: org.card_last4 || null,
+      cancelAtPeriodEnd: Boolean(org.cancel_at_period_end),
+      pastDueSince: org.past_due_since || null,
+      hasCard: Boolean(org.anet_payment_profile_id),
     })
   } catch (err) {
     console.error('Billing API error:', err)

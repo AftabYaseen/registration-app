@@ -13,6 +13,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { redirectToAcceptHosted } from '@/lib/authorizenet/redirect'
 import { getCurrentUser } from '@/lib/auth'
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -171,16 +172,13 @@ export default function PublicEventPage() {
       // If payment is needed, redirect to the appropriate checkout
       if (body.requires_payment) {
         const regIds = body.registrations.map(r => r.id)
-        const checkoutEndpoint = body.payment_processor === 'authorizenet'
-          ? '/api/authorizenet/checkout'
-          : '/api/stripe/connect/checkout'
-        const checkoutRes = await fetch(checkoutEndpoint, {
+        const checkoutRes = await fetch('/api/authorizenet/checkout', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
           body: JSON.stringify({ registration_ids: regIds })
         })
         const checkoutData = await checkoutRes.json()
         if (!checkoutRes.ok) { alert(checkoutData.error || 'Payment setup failed'); return }
-        window.location.href = checkoutData.url
+        redirectToAcceptHosted(checkoutData)
         return
       }
 
