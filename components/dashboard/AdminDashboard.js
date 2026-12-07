@@ -28,6 +28,7 @@ const navigation = [
   { label: 'Attendees', href: '/admin/attendees' },
   { label: 'Events', href: '/events' },
   { label: 'Check-in', href: '/checkin' },
+  { label: 'Payment test', href: '/admin/payment-test' },
   { label: 'Reports', href: '/admin/reports' }
 ]
 
