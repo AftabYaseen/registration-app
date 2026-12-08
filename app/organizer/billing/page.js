@@ -4,6 +4,8 @@ import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { PACKAGES } from '@/lib/stripe/packages'
+import { redirectToAcceptHosted } from '@/lib/authorizenet/redirect'
 
 function BillingPageInner() {
   const router = useRouter()
@@ -15,8 +17,10 @@ function BillingPageInner() {
   const [banner, setBanner] = useState('')
 
   useEffect(() => {
-    if (searchParams.get('slot_added') === '1') setBanner('Extra event slot added! You can now open registration for another event.')
-    if (searchParams.get('slot_cancelled') === '1') setBanner('')
+    if (searchParams.get('slot_added') === '1') setBanner('Extra event slot added. You can open registration for another event.')
+    if (searchParams.get('plan') === 'started') setBanner('Your plan is set. The card is saved and the first charge is at the end of the trial.')
+    if (searchParams.get('card') === 'updated') setBanner('Card updated.')
+    if (searchParams.get('plan_cancelled') === '1') setBanner('Plan checkout was cancelled. Your current access is unchanged.')
     load()
   }, [])
 
@@ -36,14 +40,67 @@ function BillingPageInner() {
 
   const handleAddSlot = async () => {
     setAddingSlot(true)
+    setError('')
     try {
-      const res = await fetch('/api/stripe/add-event-slot', { method: 'POST', credentials: 'include' })
+      const res = await fetch('/api/billing/add-event-slot', { method: 'POST', credentials: 'include' })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.error || 'Failed to start checkout')
-      window.location.href = body.url
+      if (!res.ok) throw new Error(body.error || 'Failed to add a slot')
+      setBanner(body.charged
+        ? 'Extra event slot added and $15.00 was charged to the card on file.'
+        : 'Extra event slot added. It will be included in the first plan charge.')
+      await load()
     } catch (err) {
       setError(err.message)
+    } finally {
       setAddingSlot(false)
+    }
+  }
+
+  const handlePlan = async (packageId) => {
+    setError('')
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ packageId, returnTo: 'billing' }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Could not start plan checkout')
+      if (body.changed) {
+        setBanner(`Plan updated to ${body.plan}. The new price is used on the next renewal.`)
+        await load()
+        return
+      }
+      redirectToAcceptHosted(body)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleUpdateCard = async () => {
+    setError('')
+    try {
+      const res = await fetch('/api/billing/card', { method: 'POST', credentials: 'include' })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Could not open the card page')
+      redirectToAcceptHosted(body)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleCancel = async () => {
+    if (!window.confirm('Cancel at the end of the current period? You will not be charged again.')) return
+    setError('')
+    try {
+      const res = await fetch('/api/billing/cancel', { method: 'POST', credentials: 'include' })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Could not cancel')
+      setBanner('The plan will not renew. Access stays in place until the period ends.')
+      await load()
+    } catch (err) {
+      setError(err.message)
     }
   }
 
@@ -100,12 +157,45 @@ function BillingPageInner() {
                     {data.trialEndsAt && data.status === 'trialing' && (
                       <span className="ml-2 text-amber-600">· Trial ends {new Date(data.trialEndsAt).toLocaleDateString()}</span>
                     )}
+                    {data.cancelAtPeriodEnd && (
+                      <span className="ml-2 text-amber-600">· Cancels at period end</span>
+                    )}
                   </p>
+                  {data.billingSource === 'authorize_net' && (
+                    <p className="text-sm text-gray-500 mt-1">
+                      Card on file: {data.cardLast4 ? `•••• ${data.cardLast4}` : 'none yet'}
+                    </p>
+                  )}
                 </div>
-                <Link href="/pricing" className="text-sm font-semibold text-primary hover:underline">
-                  Upgrade plan &rarr;
-                </Link>
+                <div className="flex gap-3">
+                  {data.hasCard && (
+                    <button type="button" onClick={handleUpdateCard} className="text-sm font-semibold text-primary hover:underline">
+                      Update card
+                    </button>
+                  )}
+                  {data.billingSource === 'authorize_net' && !data.cancelAtPeriodEnd && (
+                    <button type="button" onClick={handleCancel} className="text-sm font-semibold text-gray-500 hover:underline">
+                      Cancel renewal
+                    </button>
+                  )}
+                </div>
               </div>
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {PACKAGES.map((pkg) => (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    onClick={() => handlePlan(pkg.id)}
+                    className={`text-left rounded-xl border p-3 hover:border-primary ${data.plan === pkg.id ? 'border-primary bg-primary/5' : 'border-gray-200'}`}
+                  >
+                    <p className="font-semibold text-gray-900">{pkg.name}</p>
+                    <p className="text-sm text-gray-500">{pkg.priceDisplay}/mo · 14-day trial on the first card</p>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400 mt-3">
+                The first checkout saves a card and starts a 14-day trial. The plan price is charged when the trial ends, then monthly. Custom is $199 per month.
+              </p>
             </div>
 
             {/* Active event slots */}

@@ -24,6 +24,7 @@ export default function SuperAdminUsersPage() {
     { label: 'Admins', href: '/admin/admins' },
     { label: 'Attendees', href: '/admin/attendees' },
     { label: 'Events', href: '/events' },
+    { label: 'Payment test', href: '/admin/payment-test' },
     { label: 'Reports', href: '/admin/reports' }
   ]
 

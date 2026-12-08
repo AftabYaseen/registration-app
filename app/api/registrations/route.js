@@ -1,7 +1,7 @@
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { sendConfirmationEmail } from '@/lib/email/send'
 import { validateAndComputeDiscount } from '@/lib/discounts'
-import { getOrgStripeAccount } from '@/lib/stripe/connect'
+import { anetConfigured } from '@/lib/authorizenet/client'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 function generateConfirmationCode() {
@@ -157,27 +157,47 @@ export async function POST(request) {
       }
     }
 
-    // 4. Determine if payment is needed
+    // 3c. Validate add-ons against the database. Client prices are ignored.
+    const addonIds = [...new Set((Array.isArray(body.addon_ids) ? body.addon_ids : []).filter(Boolean))]
+    let selectedAddons = []
+    if (addonIds.length) {
+      const { data: addonRows, error: addonError } = await adminClient
+        .from('event_addons')
+        .select('id, name, price, quantity_available, quantity_sold')
+        .eq('event_id', eventId)
+        .in('id', addonIds)
+      if (addonError) return Response.json({ error: addonError.message }, { status: 500 })
+      if (!addonRows || addonRows.length !== addonIds.length) {
+        return Response.json({ error: 'One or more add-ons are not available' }, { status: 400 })
+      }
+      for (const addon of addonRows) {
+        if (addon.quantity_available != null && (addon.quantity_available - (addon.quantity_sold || 0)) < 1) {
+          return Response.json({ error: `Add-on "${addon.name}" is sold out` }, { status: 400 })
+        }
+      }
+      selectedAddons = addonRows.map((addon) => ({
+        id: addon.id,
+        name: addon.name,
+        price: Number(addon.price) || 0,
+      }))
+    }
+    const addonTotal = selectedAddons.reduce((sum, addon) => sum + addon.price, 0)
+
+    // 4. Determine if payment is needed. Ticket payments use the platform account.
     const grandTotal = items.reduce((sum, item) => {
       const tt = ticketById[item.ticket_type_id]
       const qty = Number(item.quantity) || 0
       const subtotal = (Number(tt.price) || 0) * qty
       const itemDiscount = perItemDiscount[item.ticket_type_id] || 0
       return sum + Math.max(0, subtotal - itemDiscount)
-    }, 0)
+    }, 0) + addonTotal
 
     const needsPayment = grandTotal > 0
-    let orgStripeInfo = null
 
-    if (needsPayment) {
-      orgStripeInfo = await getOrgStripeAccount(adminClient, eventId)
-      const hasStripe = orgStripeInfo?.stripeAccountId && orgStripeInfo.onboardingComplete
-      const hasAuthnet = orgStripeInfo?.paymentProcessor === 'authorizenet' && orgStripeInfo.authnetConnected
-      if (!hasStripe && !hasAuthnet) {
-        return Response.json({
-          error: 'The organizer has not set up payments yet. Please contact them directly.'
-        }, { status: 400 })
-      }
+    if (needsPayment && !anetConfigured()) {
+      return Response.json({
+        error: 'Payments are temporarily unavailable. Please try again later.'
+      }, { status: 503 })
     }
 
     // 5. Atomically claim seats before inserting registrations (optimistic locking).
@@ -246,18 +266,40 @@ export async function POST(request) {
       }
     }
 
+    // 5c. Claim one of each selected add-on.
+    const claimedAddons = []
+    for (const addon of selectedAddons) {
+      const source = (await adminClient.from('event_addons').select('quantity_sold').eq('id', addon.id).single()).data
+      const current = source?.quantity_sold || 0
+      const { data: claimedAddon } = await adminClient
+        .from('event_addons')
+        .update({ quantity_sold: current + 1 })
+        .eq('id', addon.id)
+        .eq('quantity_sold', current)
+        .select('id')
+      if (!claimedAddon?.length) {
+        for (const previous of claimedAddons) {
+          await adminClient.from('event_addons').update({ quantity_sold: previous.quantity_sold }).eq('id', previous.id)
+        }
+        return Response.json({ error: `Add-on "${addon.name}" just sold out` }, { status: 409 })
+      }
+      claimedAddons.push({ id: addon.id, quantity_sold: current })
+    }
+
     // 6. Insert registrations (seats and discount use already claimed above)
-    const rows = items.map((item) => {
+    const rows = items.map((item, index) => {
       const tt = ticketById[item.ticket_type_id]
       const qty = Number(item.quantity) || 0
       const subtotal = (Number(tt.price) || 0) * qty
       const itemDiscount = perItemDiscount[item.ticket_type_id] || 0
+      const responses = { ...(customFieldResponses || {}) }
+      if (index === 0 && selectedAddons.length) responses.selected_addons = selectedAddons
       return {
         event_id: eventId,
         user_id: user.id,
         ticket_type_id: item.ticket_type_id,
         quantity: qty,
-        total_amount: Math.max(0, subtotal - itemDiscount),
+        total_amount: Math.max(0, subtotal - itemDiscount) + (index === 0 ? addonTotal : 0),
         status: needsPayment ? 'pending' : 'confirmed',
         payment_status: needsPayment ? 'pending_payment' : 'free',
         confirmation_code: generateConfirmationCode(),
@@ -268,7 +310,7 @@ export async function POST(request) {
         emergency_contact_phone: emergencyPhone,
         discount_code: discountResult ? discountResult.codeRow.code : null,
         discount_amount: itemDiscount > 0 ? itemDiscount : null,
-        custom_field_responses: customFieldResponses || {}
+        custom_field_responses: responses
       }
     })
 
@@ -297,6 +339,9 @@ export async function POST(request) {
           .eq('id', codeRow.id)
           .eq('current_uses', (codeRow.current_uses || 0) + 1)
       }
+      for (const addon of claimedAddons) {
+        await adminClient.from('event_addons').update({ quantity_sold: addon.quantity_sold }).eq('id', addon.id)
+      }
       return Response.json({ error: insertError.message }, { status: 500 })
     }
 
@@ -305,7 +350,7 @@ export async function POST(request) {
       return Response.json({
         registrations: created,
         requires_payment: true,
-        payment_processor: orgStripeInfo?.paymentProcessor || 'stripe'
+        payment_processor: 'authorizenet'
       }, { status: 201 })
     }
 

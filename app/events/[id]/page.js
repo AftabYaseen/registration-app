@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { getCurrentUser, getUserProfile } from '@/lib/auth'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { useI18n } from '@/lib/i18n'
+import { redirectToAcceptHosted } from '@/lib/authorizenet/redirect'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -242,12 +243,8 @@ export default function EventDetailsPage() {
         body: JSON.stringify({
           event_id: params.id,
           items: selectedItems,
-          attendee_info: {
-            ...attendeeInfo,
-            selected_addons: addons
-              .filter(a => selectedAddons[a.id])
-              .map(a => ({ id: a.id, name: a.name, price: a.price }))
-          },
+          attendee_info: attendeeInfo,
+          addon_ids: addons.filter(a => selectedAddons[a.id]).map(a => a.id),
           custom_field_responses: Object.keys(customFieldValues).length > 0 ? customFieldValues : undefined,
           discount_code: discount?.code
         })
@@ -258,10 +255,7 @@ export default function EventDetailsPage() {
       // 2. If payment is needed, redirect to the appropriate checkout
       if (body.requires_payment) {
         const regIds = body.registrations.map(r => r.id)
-        const checkoutEndpoint = body.payment_processor === 'authorizenet'
-          ? '/api/authorizenet/checkout'
-          : '/api/stripe/connect/checkout'
-        const checkoutRes = await fetch(checkoutEndpoint, {
+        const checkoutRes = await fetch('/api/authorizenet/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -272,7 +266,7 @@ export default function EventDetailsPage() {
           alert(checkoutData.error || 'Payment setup failed. Please try again.')
           return
         }
-        window.location.href = checkoutData.url
+        redirectToAcceptHosted(checkoutData)
         return
       }
 

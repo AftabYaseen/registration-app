@@ -30,9 +30,9 @@ export default function TermsPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-3">2. Platform Services</h2>
             <p className="text-gray-700 leading-relaxed">
               The Platform sells app access and related setup/maintenance services. The Platform provides tools for
-              organizers to create events, manage registrations, configure ticket pricing, and connect their own
-              payment processors. The Platform does not organize events, provide event services, or guarantee
-              event quality.
+              organizers to create events, manage registrations, and configure ticket pricing. Attendee ticket
+              payments and organizer membership fees are processed on the Platform&apos;s Authorize.net account.
+              The Platform does not organize events, provide event services, or guarantee event quality.
             </p>
           </section>
 
@@ -40,18 +40,17 @@ export default function TermsPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-3">3. Merchant of Record Disclaimer</h2>
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
               <p className="text-amber-900 font-medium">
-                The Platform is NOT the &quot;Merchant of Record&quot; for event registration payments.
+                Ticket payments and membership fees are charged on the Platform&apos;s Authorize.net account.
               </p>
             </div>
             <p className="text-gray-700 leading-relaxed mb-3">
-              Event organizers are independent parties who connect their own payment processor (e.g., Stripe)
-              to accept registration payments. When an attendee pays for an event registration:
+              Organizers do not connect a personal payment processor for checkout. When an attendee pays for a registration:
             </p>
             <ul className="list-disc pl-6 space-y-2 text-gray-700">
-              <li>Registration payments flow through the organizer&apos;s connected payment processor.</li>
-              <li>Funds are deposited directly into the organizer&apos;s account.</li>
-              <li>The Platform does not receive, hold, or settle event registration funds (except for a small platform service fee).</li>
-              <li>The organizer is the merchant of record for all event-related transactions.</li>
+              <li>The charge is created on the Platform&apos;s shared Authorize.net account.</li>
+              <li>The amount includes the organizer&apos;s ticket price, selected add-ons, discounts, and any tax the organizer configured.</li>
+              <li>A registration is confirmed, and the confirmation email is sent, only after Authorize.net reports the transaction as approved.</li>
+              <li>The organizer remains responsible for the event, attendee support, and whether a refund should be issued.</li>
             </ul>
           </section>
 
@@ -68,8 +67,8 @@ export default function TermsPage() {
               <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                 <h3 className="font-semibold text-green-900 mb-2">Path B: Event Payments</h3>
                 <p className="text-green-800 text-sm">
-                  Registration payments flow through the organizer&apos;s connected processor and settle
-                  directly to the organizer&apos;s account. The Platform does not receive or settle these funds.
+                  Registration payments are one-time card charges on the same platform Authorize.net account.
+                  They are recorded separately from membership renewals.
                 </p>
               </div>
             </div>
@@ -94,9 +93,9 @@ export default function TermsPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-3">6. Organizer Responsibilities</h2>
             <p className="text-gray-700 leading-relaxed mb-3">As an event organizer on the Platform, you acknowledge that:</p>
             <ul className="list-disc pl-6 space-y-2 text-gray-700">
-              <li>You are the organizer and merchant of record for the events you create.</li>
-              <li>You must connect your own payment processor before publishing paid events.</li>
-              <li>Registration funds go directly to your processor account.</li>
+              <li>You are the organizer of the events you create and you set the ticket price, add-ons, discounts, and tax.</li>
+              <li>You do not need to connect a payment processor before publishing a paid event.</li>
+              <li>Registration charges are processed on the Platform&apos;s Authorize.net account.</li>
               <li>You are responsible for handling attendee refunds, disputes, and customer service related to your events.</li>
               <li>You must comply with all applicable local, state, and federal laws regarding event operation, taxation, and commerce.</li>
               <li>You should only use the &quot;Apply tax&quot; feature if your local requirements call for it.</li>
@@ -107,7 +106,7 @@ export default function TermsPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-3">7. Attendee Responsibilities</h2>
             <p className="text-gray-700 leading-relaxed mb-3">As an event attendee:</p>
             <ul className="list-disc pl-6 space-y-2 text-gray-700">
-              <li>Your payment is made directly to the event organizer through their payment processor.</li>
+              <li>Your payment is charged on the Platform&apos;s Authorize.net account.</li>
               <li>Refund and cancellation policies are set by the individual event organizer.</li>
               <li>For payment disputes or refund requests, contact the event organizer directly.</li>
               <li>The Platform can assist with technical issues related to the registration process.</li>

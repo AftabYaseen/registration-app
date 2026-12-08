@@ -107,8 +107,8 @@ export default function HowToPage() {
             {[
               { step: '01', label: 'Sign Up',   desc: 'Buy app membership' },
               { step: '02', label: 'Set Up',    desc: 'Become an organizer' },
-              { step: '03', label: 'Connect',   desc: 'Link payment processor' },
-              { step: '04', label: 'Go Live',   desc: 'Attendees pay you directly' },
+              { step: '03', label: 'Price',    desc: 'Set tickets and add-ons' },
+              { step: '04', label: 'Go Live',   desc: 'Attendees pay on the platform' },
             ].map((s) => (
               <div key={s.step} className="bg-white/10 border border-white/15 rounded-xl p-4 backdrop-blur-sm">
                 <p className="text-xs font-bold mb-1" style={{ color: 'var(--color-primary)' }}>{s.step}</p>
@@ -136,7 +136,7 @@ export default function HowToPage() {
             <Step number="3" title="Complete Registration" last
               description="Sign in (or create an account) and complete payment. You'll receive a confirmation email with your details."
               details={[
-                'Your payment goes directly to the event organizer through their payment processor.',
+                'Paid tickets are charged on the platform Authorize.net account. You get a confirmation email when the payment is confirmed.',
                 'For refund or cancellation requests, contact the event organizer directly.',
               ]} />
           </Section>
@@ -149,12 +149,12 @@ export default function HowToPage() {
               description="Sign up for a membership to access the platform's event management tools." />
             <Step number="2" title="Complete Your Organizer Profile"
               description="Set up your organization name, contact information, and support details. This appears on your event pages." />
-            <Step number="3" title="Connect Your Payment Processor"
-              description="Go to Settings and connect your Stripe or Authorize.net account — required before you can publish paid events."
+            <Step number="3" title="Set Ticket Prices"
+              description="Paid tickets, add-ons, tax, and discount codes are charged on the platform Authorize.net account. You do not connect your own processor."
               details={[
-                "Click 'Connect Stripe Account' or 'Connect Authorize.net' in your Payments settings.",
-                "Once connected, registration payments are deposited directly into your account.",
-                "A small platform service fee is deducted automatically.",
+                'Free tickets confirm immediately and send a confirmation email.',
+                'Paid tickets open a secure Authorize.net payment page.',
+                'Your membership plan is billed separately from ticket sales.',
               ]} />
             <Step number="4" title="Create Your Event"
               description="Fill in event details — title, date, venue, description, and images. Set up ticket types with pricing."
@@ -190,16 +190,16 @@ export default function HowToPage() {
               <div className="rounded-xl border bg-green-50 p-5" style={{ borderColor: 'color-mix(in srgb, var(--color-primary) 30%, transparent)' }}>
                 <h3 className="font-semibold text-green-900 mb-1.5 text-sm">Event registration payments</h3>
                 <p className="text-green-800 text-sm leading-relaxed">
-                  When attendees pay for your event, funds flow through your connected payment account
-                  and are deposited directly to you. The platform does not hold these funds.
+                  Attendee ticket payments, including add-ons, tax, and discounts, are charged on the
+                  platform Authorize.net account. Organizers do not connect a separate processor.
                 </p>
               </div>
             </div>
             <div className="rounded-xl border border-amber-100 bg-amber-50 p-5">
               <h3 className="font-semibold text-amber-900 mb-1.5 text-sm">Platform service fee</h3>
               <p className="text-amber-800 text-sm leading-relaxed">
-                A small percentage is automatically deducted from each event registration payment —
-                before funds are deposited to your account, so you never need to send it separately.
+                Membership plans are $29, $59, $99, $149, or $199+ per month after a 14-day trial.
+                An extra open-event slot is $15 per month. Those charges use the card saved at plan checkout.
               </p>
             </div>
           </Section>
@@ -220,7 +220,7 @@ export default function HowToPage() {
                 {[
                   ['App access fees',    'Collects subscription + setup fees',       'Pays platform fees',                        '—'],
                   ['Event creation',     'Provides tools & registration setup',       'Creates events & manages content',          '—'],
-                  ['Event payments',     'Does not receive or settle',                'Connects account & receives funds',         'Processes & deposits'],
+                  ['Event payments',     'Charges tickets on the platform account',   'Sets prices, tax, and refund policy',       'Authorize.net processes the card'],
                   ['Tax',               'Provides optional field & reminder',         'Decides if tax applies & configures',       'May process tax details'],
                   ['Refunds & disputes', 'Supports app workflow questions',           'Handles attendee/event policies',           'Handles chargebacks & settlement'],
                 ].map(([area, ...cols]) => (

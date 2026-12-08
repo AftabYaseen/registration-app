@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { getCurrentUser } from '@/lib/auth'
@@ -17,6 +17,9 @@ export default function RegistrationConfirmationPage() {
   const [event, setEvent] = useState(null)
   const [ticketType, setTicketType] = useState(null)
   const [error, setError] = useState(null)
+
+  const pollRef = useRef(null)
+  useEffect(() => () => clearTimeout(pollRef.current), [])
 
   useEffect(() => {
     loadRegistration()
@@ -51,6 +54,10 @@ export default function RegistrationConfirmationPage() {
       }
 
       setRegistration(reg)
+      clearTimeout(pollRef.current)
+      if (reg.payment_status === 'pending_payment') {
+        pollRef.current = setTimeout(() => { loadRegistration() }, 4000)
+      }
 
       // Load the related event
       if (reg.event_id) {
@@ -327,11 +334,11 @@ export default function RegistrationConfirmationPage() {
         </div>
 
         {/* Pending payment notice — placeholder until Stripe is wired up */}
-        {registration.status === 'pending' && Number(registration.total_amount) > 0 && (
+        {registration.status === 'pending' && registration.payment_status === 'pending_payment' && (
           <div className="card p-6 mb-6 border-l-4 border-amber-400 bg-amber-50">
-            <h3 className="font-semibold text-gray-900 mb-1">Payment required</h3>
+            <h3 className="font-semibold text-gray-900 mb-1">Confirming payment</h3>
             <p className="text-sm text-gray-700">
-              Your spot is reserved but not yet paid for. Payment integration is coming soon — the organizer will contact you with payment instructions.
+              Your spot is reserved. This page updates when Authorize.net confirms the charge, and a confirmation email is sent then.
             </p>
           </div>
         )}
