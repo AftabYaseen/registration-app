@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSiteLogo, useOrganizationLogo } from '@/lib/hooks/useLogo'
 import ProfileDropdown from '@/components/ui/ProfileDropdown'
+import ReportIssueLink from '@/components/ui/ReportIssueLink'
 
 export default function DashboardLayout({ children, user, profile, navigation = [] }) {
   const router = useRouter()
@@ -63,7 +64,7 @@ export default function DashboardLayout({ children, user, profile, navigation = 
 
             <div className="flex items-center space-x-6">
               {/* Navigation */}
-              <nav className="hidden md:flex space-x-6">
+              <nav className="hidden md:flex items-center space-x-6">
                 {navigation.map((item) => (
                   <Link
                     key={item.href}
@@ -73,11 +74,15 @@ export default function DashboardLayout({ children, user, profile, navigation = 
                     {item.label}
                   </Link>
                 ))}
+                <ReportIssueLink className="text-sm font-medium text-gray-600 hover:text-primary transition-colors whitespace-nowrap" />
               </nav>
 
               {/* User menu */}
               <ProfileDropdown profile={profile} />
             </div>
+          </div>
+          <div className="md:hidden pb-3">
+            <ReportIssueLink className="text-sm font-medium text-gray-600 hover:text-primary transition-colors" />
           </div>
         </div>
       </header>

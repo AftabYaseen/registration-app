@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { signOut } from '@/lib/auth'
+import ReportIssueLink from '@/components/ui/ReportIssueLink'
 
 export default function ProfileDropdown({ profile, variant = 'default' }) {
   const [open, setOpen] = useState(false)
@@ -103,6 +104,10 @@ export default function ProfileDropdown({ profile, variant = 'default' }) {
               </svg>
               Dashboard
             </Link>
+            <ReportIssueLink
+              icon
+              className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            />
           </div>
 
           {/* Sign out */}
