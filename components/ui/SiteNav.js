@@ -6,6 +6,7 @@ import { useSiteLogo } from '@/lib/hooks/useLogo'
 import { TicketIcon } from '@/components/ui/Icons'
 import { useI18n } from '@/lib/i18n'
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher'
+import ReportIssueLink from '@/components/ui/ReportIssueLink'
 
 export default function SiteNav({ user }) {
   const { logo } = useSiteLogo()
@@ -54,9 +55,12 @@ export default function SiteNav({ user }) {
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
             {user ? (
-              <Link href="/dashboard" className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors">
-                {t('nav.dashboard')}
-              </Link>
+              <>
+                <ReportIssueLink className="hidden md:inline text-sm font-medium text-gray-600 hover:text-primary transition-colors whitespace-nowrap" />
+                <Link href="/dashboard" className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-600 transition-colors">
+                  {t('nav.dashboard')}
+                </Link>
+              </>
             ) : (
               <>
                 <Link href="/login" className="hidden sm:inline-block text-sm font-medium text-gray-700 hover:text-primary transition-colors px-2">
@@ -69,6 +73,11 @@ export default function SiteNav({ user }) {
             )}
           </div>
         </div>
+        {user ? (
+          <div className="md:hidden pb-3">
+            <ReportIssueLink className="text-sm font-medium text-gray-600 hover:text-primary transition-colors" />
+          </div>
+        ) : null}
       </div>
     </header>
   )

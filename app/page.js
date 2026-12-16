@@ -14,6 +14,7 @@ import {
   UsersIcon,
 } from '@/components/ui/Icons'
 import ProfileDropdown from '@/components/ui/ProfileDropdown'
+import ReportIssueLink from '@/components/ui/ReportIssueLink'
 import { PACKAGES } from '@/lib/stripe/packages'
 
 // ── CORE FEATURE GROUPS ──────────────────────────────────────────────────────
@@ -174,6 +175,7 @@ export default function HomePage() {
                   <Link href="/browse" className="hidden sm:inline-block px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary transition-colors">
                     Browse Events
                   </Link>
+                  <ReportIssueLink className="hidden md:inline text-sm font-medium text-gray-600 hover:text-primary transition-colors whitespace-nowrap" />
                   <ProfileDropdown profile={profile} />
                 </>
               ) : (
@@ -188,6 +190,11 @@ export default function HomePage() {
               )}
             </div>
           </div>
+          {user && !loading && (
+            <div className="md:hidden pb-3">
+              <ReportIssueLink className="text-sm font-medium text-gray-600 hover:text-primary transition-colors" />
+            </div>
+          )}
         </div>
       </header>
 

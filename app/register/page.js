@@ -373,6 +373,11 @@ export default function RegisterPage() {
             )}
             <span className="text-xl font-bold text-gray-900">At The Roc</span>
           </Link>
+          <p className="mt-3 text-sm">
+            <Link href="/contact" className="text-gray-500 underline-offset-2 hover:text-primary hover:underline">
+              Having Trouble Creating An Account?
+            </Link>
+          </p>
         </div>
 
         {/* Step 0 -- Role picker */}

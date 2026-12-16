@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:report-token": "node --test scripts/report-token.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
